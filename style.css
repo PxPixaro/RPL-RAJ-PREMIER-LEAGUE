@@ -7,14 +7,17 @@
   --muted: #56657f;
   --line: rgba(15, 35, 70, .10);
   --glass: rgba(255, 255, 255, .58);
+  --font: "Rajdhani", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", Arial, sans-serif;
   --raised: 0 4px 0 #c5d2e8, 0 9px 16px rgba(20, 45, 90, .16);
 }
 
 * { box-sizing: border-box; }
+button, input, select, textarea, table { font-family: var(--font); }
 [hidden] { display: none !important; }
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", Arial, sans-serif;
+  font-family: var(--font);
+  font-weight: 500;
   color: var(--ink);
   background: #eef4ff;
   -webkit-tap-highlight-color: transparent;
@@ -339,7 +342,6 @@ summary { font-weight: 900; cursor: pointer; }
   .hero-score strong { font-size: 58px; }
 }
 
-/* ---------- PDF / print ---------- */
 /* ---------- 3D look: raised boxes with a solid lower edge and a soft shadow ---------- */
 .card.glass { box-shadow: 0 4px 0 rgba(150, 170, 205, .45), 0 14px 30px rgba(20, 45, 90, .18), inset 0 1px 0 #fff; }
 .tiles > div, .stat-row div, .player { box-shadow: var(--raised); }
@@ -355,26 +357,6 @@ summary { font-weight: 900; cursor: pointer; }
 .btn.primary { box-shadow: 0 4px 0 #a52a0c, 0 7px 12px rgba(165, 42, 12, .3); }
 .ball { box-shadow: 0 2px 4px rgba(20, 45, 90, .22); }
 .key:active:not(:disabled), .btn:active:not(:disabled), .over-chip:active, .step:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(125, 145, 180, .55); }
-
-@media print {
-  @page { margin: 10mm; }
-  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  body { background: #fff; }
-  body > *:not(#printArea) { display: none !important; }
-  #printArea { display: block; }
-  .glass { background: #fff; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid #d8dee8; }
-  .card { break-inside: avoid; }
-  .table-wrap { overflow: visible; }
-  td { padding: 5px 4px; font-size: 11px; }
-  th { font-size: 9px; padding: 4px; }
-  td.runs { font-size: 12px; }
-  .best { grid-template-columns: 1fr 1fr; }
-  .print-head { display: flex; align-items: center; gap: 14px; background: var(--ink); color: #fff; border-radius: 14px; padding: 12px 16px; margin-bottom: 12px; }
-  .print-head img { width: 84px; background: #fff; border-radius: 8px; padding: 3px; }
-  .print-head h1 { font-size: 19px; }
-  .print-head p { font-size: 12px; color: var(--gold); }
-  .print-foot { text-align: center; font-size: 11px; color: var(--muted); }
-}
 
 /* Phone: keep score, players and run buttons together on one screen. */
 @media (max-width: 820px) {
@@ -411,4 +393,72 @@ summary { font-weight: 900; cursor: pointer; }
   .tiles b { font-size: 28px; }
   .figures b { font-size: 19px; }
   .figures div:first-child b { font-size: 24px; }
+}
+
+/* ---------- PDF / print ---------- */
+@media print {
+  @page { size: A4; margin: 9mm; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { background: #fff; }
+  body > *:not(#printArea) { display: none !important; }
+  #printArea { display: block; }
+  .pdf { --edge: #c3d0e8; font-family: var(--font); font-weight: 600; color: var(--ink); padding: 0 1px; }
+
+  .pdf-head { display: flex; align-items: center; gap: 14px; background: linear-gradient(110deg, #0b1730, #0b4f8f); color: #fff; border-radius: 16px; padding: 12px 16px; box-shadow: 0 5px 0 #e5261f; margin-bottom: 14px; }
+  .pdf-head img { width: 90px; height: 60px; object-fit: contain; background: #000; border-radius: 10px; }
+  .pdf-head h1 { font-size: 27px; line-height: 1.1; }
+  .pdf-head p { color: var(--gold); font-size: 15px; font-weight: 700; }
+
+  .pdf-versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+  .pdf-versus em { font-style: normal; font-weight: 700; font-size: 20px; background: var(--ink); color: #fff; border-radius: 99px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 #e5261f; }
+  .pdf-team { display: flex; flex-direction: column; align-items: center; border: 2px solid var(--team); border-top-width: 9px; border-radius: 16px; padding: 10px; box-shadow: 0 6px 0 var(--team); }
+  .pdf-team-logo { width: 74px; height: 92px; object-fit: cover; border-radius: 10px; border: 1px solid var(--edge); }
+  .pdf-team b { font-size: 18px; margin-top: 4px; }
+  .pdf-team strong { font-size: 46px; line-height: 1.05; }
+  .pdf-team span { font-size: 13px; color: var(--muted); }
+
+  .pdf-winner { margin: 20px 0 14px; text-align: center; font-size: 29px; font-weight: 700; background: linear-gradient(#ffe27a, #ffc400); border-radius: 14px; padding: 11px; box-shadow: 0 5px 0 #b98a00; }
+  .pdf-mom { text-align: center; background: linear-gradient(135deg, #0b1730, #16305c); color: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 5px 0 #000a1c; }
+  .pdf-mom small { display: block; color: var(--gold); font-size: 13px; letter-spacing: 2px; }
+  .pdf-mom b { display: block; font-size: 30px; line-height: 1.15; }
+  .pdf-mom span { font-size: 15px; }
+  .pdf-title { font-size: 17px; margin: 14px 0 7px; padding-left: 9px; border-left: 6px solid #e5261f; break-after: avoid; }
+
+  /* each innings starts on a fresh page of the full result */
+  .pdf-versus ~ .pdf-innings { break-before: page; }
+  .pdf-band { display: flex; align-items: center; gap: 12px; background: var(--team); color: #fff; border-radius: 15px; padding: 9px 16px 9px 10px; box-shadow: 0 5px 0 rgba(0, 0, 0, .35); }
+  .pdf-band-logo { width: 46px; height: 57px; object-fit: cover; border-radius: 8px; background: #fff; }
+  .pdf-band > div { flex: 1; }
+  .pdf-band small { font-size: 12px; letter-spacing: 2px; }
+  .pdf-band h2 { font-size: 24px; line-height: 1.1; }
+  .pdf-band strong { font-size: 40px; }
+  .pdf-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 15px; }
+  .pdf-tiles div { text-align: center; border: 1px solid var(--edge); border-radius: 11px; padding: 4px; box-shadow: 0 4px 0 var(--edge); }
+  .pdf-tiles small { display: block; font-size: 11px; color: var(--muted); }
+  .pdf-tiles b { font-size: 22px; }
+
+  .pdf .best { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; break-inside: avoid; }
+  .pdf .best > div { background: linear-gradient(135deg, #0b1730, #16305c); box-shadow: 0 4px 0 #000a1c; border-radius: 12px; padding: 8px 12px; }
+  .pdf .best b { font-size: 19px; }
+  .pdf .best small, .pdf .best span { font-size: 12px; }
+
+  .pdf-box { --zone: var(--blue); border: 2px solid var(--zone); border-radius: 14px; margin-top: 16px; box-shadow: 0 5px 0 var(--zone); padding-bottom: 5px; break-inside: avoid; }
+  .pdf-box.bowl { --zone: #b81d17; }
+  .pdf-box h3 { margin: 0; background: var(--zone); color: #fff; font-size: 15px; padding: 6px 12px; border-radius: 10px 10px 0 0; letter-spacing: .5px; }
+  .pdf .table-wrap { overflow: visible; }
+  .pdf th { font-size: 11px; padding: 5px 6px; color: var(--ink); background: #e6edfa; }
+  .pdf td { font-size: 13px; padding: 4px 6px; }
+  .pdf tbody tr:nth-child(even) td { background: #f5f8fe; }
+  .pdf tr.on td { background: #fff4c7; }
+  .pdf td.who b { font-size: 14px; }
+  .pdf td.who small { font-size: 11px; }
+  .pdf td.runs { font-size: 16px; }
+  .pdf .line { margin: 4px 10px 0; font-size: 13px; }
+
+  .pdf-overs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px 10px; padding-bottom: 5px; }
+  .pdf-over { border: 1px solid var(--edge); border-radius: 11px; padding: 6px 9px; box-shadow: 0 4px 0 var(--edge); break-inside: avoid; }
+  .pdf-over p { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .pdf-over div { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pdf .ball { min-width: 23px; height: 23px; padding: 0 5px; font-size: 12px; box-shadow: none; border: 1px solid var(--edge); }
+  .pdf-foot { text-align: center; font-size: 11px; line-height: 1.2; color: var(--muted); margin-top: 4px; }
 }
