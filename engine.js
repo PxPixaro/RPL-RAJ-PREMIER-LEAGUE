@@ -64,6 +64,8 @@
     m.history = m.history || [];
     m.history.push(JSON.stringify({ innings: m.innings, data: m.data, complete: !!m.complete }));
     if (m.history.length > 60) m.history.shift();
+    /* any new change closes the +/- control of the previous wide or no ball */
+    if (cur(m)) cur(m).lastExtra = null;
   }
 
   function undo(m) {
@@ -142,6 +144,7 @@
   function afterBall(m, legal, autoBowler) {
     const i = cur(m);
     i.overJustEnded = false;
+    i.autoIn = -1;
     const over = endOverIfComplete(i, legal);
     if (over) {
       i.lastBowler = i.bowler;
@@ -201,7 +204,18 @@
 
     if (runs % 2 === 1) swapEnds(i);
     afterBall(m, legal, !opts || opts.autoBowler !== false);
+    if (!legal) i.lastExtra = { type, runs };
     return true;
+  }
+
+  /* Add (+1) or remove (-1) a run on the wide / no ball just bowled. */
+  function changeExtraRuns(m, step) {
+    const last = cur(m) && cur(m).lastExtra;
+    if (!last) return false;
+    const runs = last.runs + step;
+    if (runs < 0 || runs > 6) return false;
+    undo(m);
+    return delivery(m, last.type, runs);
   }
 
   const BOWLER_WICKETS = ['bowled', 'caught', 'lbw', 'stumped', 'hitwicket'];
@@ -264,13 +278,26 @@
     if (i.striker === outIndex) i.striker = -1; else i.non = -1;
     i.partner = { r: 0, b: 0 };
     afterBall(m, legal, !opts || opts.autoBowler !== false);
-    if (!i.done) i.askBatter = true;
+    if (!i.done) {
+      i.askBatter = true;
+      if (!opts || opts.autoBatter !== false) {
+        const next = nextBatter(i);
+        if (sendBatter(m, next)) i.autoIn = next;
+      }
+    }
     return true;
   }
 
   const yetToBat = inn => inn.bats
     .map((p, x) => x)
     .filter(x => !inn.bats[x].out && x !== inn.striker && x !== inn.non);
+
+  /* Next in the batting list who has not been in yet; otherwise anyone still not out. */
+  function nextBatter(inn) {
+    const waiting = yetToBat(inn);
+    const fresh = waiting.find(x => !inn.bats[x].order);
+    return fresh !== undefined ? fresh : waiting[0];
+  }
 
   function sendBatter(m, index) {
     const i = cur(m);
@@ -299,6 +326,7 @@
     if (i.balls % 6 === 0 && index === i.lastBowler) return false;
     i.bowler = index;
     i.askBowler = false;
+    i.lastExtra = null;
     return true;
   }
 
@@ -307,8 +335,16 @@
     const i = cur(m);
     if (!yetToBat(i).includes(index)) return false;
     snapshot(m);
+    const leaving = i[end];
+    const old = i.bats[leaving];
+    /* someone sent in by mistake, before facing a ball, goes back to "yet to bat" */
+    if (old && !old.b && !old.r && !old.out) {
+      if (!i.bats[index].order) i.bats[index].order = old.order;
+      old.order = 0;
+    }
     i[end] = index;
     if (!i.bats[index].order) i.bats[index].order = Math.max(0, ...i.bats.map(p => p.order)) + 1;
+    if (i.autoIn === leaving) i.autoIn = index;
     return true;
   }
 
@@ -316,21 +352,6 @@
     if (!canScore(m)) return false;
     snapshot(m);
     swapEnds(cur(m));
-    return true;
-  }
-
-  /* "Run bubble": directly correct the striker's score. */
-  function adjustRuns(m, n, mode) {
-    if (!canScore(m)) return false;
-    snapshot(m);
-    const i = cur(m);
-    const b = i.bats[i.striker];
-    const diff = mode === 'set' ? n - b.r : n;
-    b.r += diff;
-    i.r += diff;
-    i.partner.r += diff;
-    i.events.unshift(`Score correction: ${b.name} now ${b.r}`);
-    checkInningsEnd(m);
     return true;
   }
 
@@ -400,7 +421,7 @@
   const api = {
     MAX_WICKETS, emptyInnings, upgradeInnings, cur, oversText, runRate, strikeRate, economy, target, ballsLeft,
     undo, canScore, suggestBowler, delivery, wicket, yetToBat, sendBatter, setOpeners, setBowler,
-    replaceBatter, manualSwap, adjustRuns, endInnings, startSecondInnings, resultText, playerOfMatch,
+    replaceBatter, manualSwap, changeExtraRuns, endInnings, startSecondInnings, resultText, playerOfMatch,
     performanceText, plural
   };
   if (typeof module !== 'undefined') module.exports = api;

@@ -82,10 +82,10 @@ h3 { font-size: 15px; margin: 16px 0 8px; }
 #nav button.active { background: var(--ink); color: #fff; }
 
 /* ---------- layout ---------- */
-main { max-width: 1160px; margin: 0 auto; padding: 14px 14px 40px; }
+main { max-width: 1280px; margin: 0 auto; padding: 14px 14px 40px; }
 .card { border-radius: 20px; padding: 16px; margin-bottom: 12px; }
 .two-col { display: grid; grid-template-columns: 1.1fr .9fr; gap: 12px; align-items: start; }
-.live-layout { display: grid; grid-template-columns: 1.15fr .85fr; gap: 12px; align-items: start; }
+.live-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
 .col { min-width: 0; }
 .empty { text-align: center; padding: 34px 16px; }
 .empty p { margin-top: 8px; }
@@ -204,15 +204,45 @@ td.who small { color: var(--muted); font-size: 11px; }
 .switch input { width: 20px; height: 20px; margin: 0; accent-color: var(--green); }
 
 summary { font-weight: 900; cursor: pointer; }
+
+.extra-bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px 8px 14px; border-radius: 15px; background: rgba(255, 224, 120, .6); }
+.extra-bar span { flex: 1; }
+.extra-bar b { display: block; font-size: 17px; }
+.extra-bar small { font-size: 12px; color: var(--muted); font-weight: 700; }
+.step { width: 52px; height: 46px; border-radius: 13px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 24px; font-weight: 900; cursor: pointer; }
+.step.plus { width: 72px; background: var(--ink); color: #fff; }
+
+/* ---------- commentary box ---------- */
+.commentary h2 { font-size: 22px; }
+.commentary h3 { margin: 14px 0 8px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; }
+.tiles > div { background: rgba(255, 255, 255, .85); border-radius: 14px; padding: 10px 12px; }
+.tiles small { display: block; font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+.tiles b { font-size: 34px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tiles b small { display: inline; font-size: 13px; text-transform: none; }
+.player { background: rgba(255, 255, 255, .85); border-radius: 16px; padding: 12px 14px; margin-top: 8px; }
+.player.star { background: var(--ink); color: #fff; margin-top: 12px; }
+.player-head span { font-size: 12px; font-weight: 800; color: var(--muted); }
+.player.star .player-head span { color: var(--gold); }
+.player h4 { margin: 0; font-size: 24px; overflow-wrap: anywhere; }
+.figures { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 6px; text-align: center; font-variant-numeric: tabular-nums; }
+.figures b { display: block; font-size: 22px; }
+.figures div:first-child b { font-size: 28px; line-height: 1.1; }
+.figures div { align-self: end; }
+.figures small { display: block; font-size: 11px; font-weight: 700; opacity: .7; }
+
+@media (min-width: 821px) {
+  /* these numbers are shown large in the commentary box on the right */
+  #scoreHero .stat-row { display: none; }
+  /* on a big screen the run buttons sit just under the score */
+  .main-col { display: flex; flex-direction: column; }
+  #thisOver { order: 1; }
+  .pad-card { order: 2; }
+  #crease { order: 3; }
+}
 .timeline { max-height: 260px; overflow: auto; margin-top: 8px; }
 .event { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; white-space: pre-wrap; }
 .event.w { color: var(--red); font-weight: 800; }
-#bubbleBox p { margin-top: 8px; }
-.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; max-height: 220px; overflow: auto; margin-top: 10px; }
-.chip { height: 34px; border-radius: 99px; border: 1px solid var(--line); background: #fff; font-weight: 800; cursor: pointer; }
-.chip.filled { background: var(--red); color: #fff; }
-.chip.current { background: var(--blue); }
-
 /* ---------- scorecard and result ---------- */
 .innings-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid var(--line); }
 .innings-head > div:nth-child(2) { flex: 1; min-width: 0; }
@@ -345,4 +375,12 @@ summary { font-weight: 900; cursor: pointer; }
   .pad { gap: 6px; }
   .key { height: 50px; font-size: 21px; border-radius: 12px; }
   .key.extra { height: 40px; font-size: 13px; }
+  .extra-bar { margin-top: 6px; padding: 5px 6px 5px 10px; }
+  .extra-bar b { font-size: 14px; }
+  .step { height: 38px; width: 44px; }
+  .step.plus { width: 62px; }
+  #live .commentary { padding: 13px; }
+  .tiles b { font-size: 28px; }
+  .figures b { font-size: 19px; }
+  .figures div:first-child b { font-size: 24px; }
 }

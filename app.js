@@ -33,7 +33,7 @@
     return { name: s.name || d.name, color: d.color, img: uploaded || d.logo, players: s.players?.length ? s.players : defaultPlayers() };
   });
   let config = read('rplConfig', { season: 'RPL-7', year: String(new Date().getFullYear()) });
-  let prefs = read('rplPrefs', { autoBowler: true });
+  let prefs = { autoBowler: true, autoBatter: true, ...read('rplPrefs', {}) };
   let series = read('rplSeries', []);
 
   let match = read('rplState', null);
@@ -202,6 +202,53 @@
       ${previous.map(p => `<div class="over-line old"><span>Over ${p.no} • ${esc(i.bowls[p.bowler].name)}</span><div class="balls">${balls(p.balls)}</div><b>${p.runs}</b></div>`).join('')}`;
   }
 
+  /* Shown right after a wide / no ball: each tap on + adds one more run. */
+  function renderExtraBar(i) {
+    const e = i.lastExtra;
+    $('extraBar').hidden = !e;
+    if (!e) return;
+    const name = e.type === 'wd' ? 'Wide' : 'No Ball';
+    $('extraBar').innerHTML = `
+      <span><b>${name}: ${e.runs + 1} run</b><small>और run मिले तो + दबाएँ</small></span>
+      <button class="step" data-step="-1" aria-label="1 run कम करें" ${e.runs ? '' : 'disabled'}>−</button>
+      <button class="step plus" data-step="1" aria-label="1 run जोड़ें" ${e.runs < 6 ? '' : 'disabled'}>＋</button>`;
+  }
+
+  /* Big, easy-to-read panel for whoever is doing commentary. */
+  function renderCommentary(i) {
+    const second = match.innings === 1;
+    const left = R.ballsLeft(match);
+    const need = second ? Math.max(0, R.target(match) - i.r) : 0;
+    const tiles = [['Current Run Rate', R.runRate(i)]];
+    if (second) tiles.push(['जीत के लिए', `${need} <small>(${left} ball)</small>`], ['Required RR', left ? (need * 6 / left).toFixed(2) : '-']);
+    else tiles.push(['Projected Score', i.balls ? Math.round(i.r * match.overs * 6 / i.balls) : '-']);
+    tiles.push(['Extras', i.extras]);
+
+    const figure = (label, value) => `<div><b>${value}</b><small>${label}</small></div>`;
+    const batter = (p, title, cls) => `
+      <div class="player ${cls}">
+        <div class="player-head"><span>${title}</span><h4>${esc(p.name)}</h4></div>
+        <div class="figures">${figure('Runs', p.r)}${figure('Balls', p.b)}${figure('चौके', p[4])}${figure('छक्के', p[6])}${figure('Strike Rate', R.strikeRate(p))}</div>
+      </div>`;
+    const bowler = (p, title, cls) => `
+      <div class="player ${cls}">
+        <div class="player-head"><span>${title}</span><h4>${esc(p.name)}</h4></div>
+        <div class="figures">${figure('Overs', R.oversText(p.b))}${figure('Runs दिए', p.r)}${figure('Wickets', p.w)}${figure('Economy', R.economy(p))}${figure('Wd / Nb', p.wd + ' / ' + p.nb)}</div>
+      </div>`;
+    const top = bestBatter(i), best = bestBowler(i);
+    const atCrease = [i.striker, i.non].filter(x => x >= 0);
+
+    $('commentary').innerHTML = `
+      <h2>🎙 Commentary Box</h2>
+      <div class="tiles">${tiles.map(t => `<div><small>${t[0]}</small><b>${t[1]}</b></div>`).join('')}</div>
+      ${top && top.r ? batter(top, `🔥 सबसे ज़्यादा run${top.out ? ' (out)' : ''}`, 'star') : ''}
+      <h3>अभी Batting</h3>
+      ${atCrease.map(x => batter(i.bats[x], x === i.striker ? '🏏 Strike पर' : 'दूसरे छोर पर', '')).join('')}
+      <h3>अभी Bowling</h3>
+      ${bowler(i.bowls[i.bowler], '🎯 Bowler', '')}
+      ${best && best.w && best !== i.bowls[i.bowler] ? bowler(best, '⭐ सबसे अच्छा Bowler', 'star') : ''}`;
+  }
+
   function renderNotice(i) {
     let html = '';
     if (match.complete) {
@@ -210,8 +257,14 @@
       html = `<div class="notice glass"><span>Opening batsman और bowler चुनें</span><button class="btn primary" data-act="openers">चुनें</button></div>`;
     } else if (i.done) {
       html = `<div class="notice glass"><span>पहली innings पूरी। Target <b>${R.target(match)}</b></span><button class="btn primary" data-act="second-innings">दूसरी innings शुरू करें ▶</button></div>`;
-    } else if (i.overJustEnded && !i.askBowler) {
-      html = `<div class="notice glass"><span>Over पूरा ✔ अब <b>${esc(i.bowls[i.bowler].name)}</b> bowling करेंगे</span><button class="btn" data-act="change-bowler">बदलें</button></div>`;
+    } else {
+      if (i.autoIn >= 0 && (i.autoIn === i.striker || i.autoIn === i.non)) {
+        const end = i.autoIn === i.striker ? 'striker' : 'non';
+        html += `<div class="notice glass"><span>Wicket! नया batsman <b>${esc(i.bats[i.autoIn].name)}</b> आ गया</span><button class="btn" data-change="${end}">बदलें</button></div>`;
+      }
+      if (i.overJustEnded && !i.askBowler) {
+        html += `<div class="notice glass"><span>Over पूरा ✔ अब <b>${esc(i.bowls[i.bowler].name)}</b> bowling करेंगे</span><button class="btn" data-act="change-bowler">बदलें</button></div>`;
+      }
     }
     $('notice').innerHTML = html;
   }
@@ -225,21 +278,13 @@
     renderNotice(i);
     renderCrease(i);
     renderOver(i);
+    renderExtraBar(i);
+    renderCommentary(i);
     const can = R.canScore(match);
     document.querySelectorAll('.pad button, [data-act="swap"]').forEach(b => { b.disabled = !can; });
     $('autoBowler').checked = prefs.autoBowler;
+    $('autoBatter').checked = prefs.autoBatter;
     $('timeline').innerHTML = i.events.slice(0, 60).map(e => `<div class="event ${e.includes('WICKET') ? 'w' : ''}">${esc(e)}</div>`).join('') || '<p class="muted">अभी कोई ball नहीं</p>';
-    if ($('bubbleBox').open) renderChips();
-  }
-
-  function renderChips() {
-    const box = $('chips');
-    if (!box.childElementCount) box.innerHTML = Array.from({ length: 150 }, (_, n) => `<button class="chip" data-chip="${n + 1}">${n + 1}</button>`).join('');
-    const score = match ? R.cur(match).r : 0;
-    [...box.children].forEach((c, n) => {
-      c.classList.toggle('filled', n + 1 <= score);
-      c.classList.toggle('current', n + 1 === score);
-    });
   }
 
   /* ---------- full scorecard ---------- */
@@ -267,9 +312,12 @@
       </tbody></table></div>`;
   }
 
+  const bestBatter = i => i.bats.filter(p => p.b || p.r).sort((a, b) => b.r - a.r || a.b - b.b)[0];
+  const bestBowler = i => i.bowls.filter(p => p.b).sort((a, b) => b.w - a.w || a.r / a.b - b.r / b.b)[0];
+
   function bestOf(i) {
-    const bat = i.bats.filter(p => p.b || p.r).sort((a, b) => b.r - a.r || a.b - b.b)[0];
-    const bowl = i.bowls.filter(p => p.b).sort((a, b) => b.w - a.w || a.r / a.b - b.r / b.b)[0];
+    const bat = bestBatter(i);
+    const bowl = bestBowler(i);
     return `<div class="best">
       ${bat ? `<div><small>⭐ Best Batsman</small><b>${esc(bat.name)}</b><span>${bat.r} (${bat.b}) • 4s ${bat[4]} • 6s ${bat[6]} • SR ${R.strikeRate(bat)}</span></div>` : ''}
       ${bowl ? `<div><small>⭐ Best Bowler</small><b>${esc(bowl.name)}</b><span>${bowl.w}/${bowl.r} in ${R.oversText(bowl.b)} ov • Eco ${R.economy(bowl)}</span></div>` : ''}
@@ -491,13 +539,10 @@
     }
     if (manualSheet.type === 'extra') {
       const t = manualSheet.extra;
-      const title = { wd: 'Wide', nb: 'No Ball', bye: 'Bye', lb: 'Leg Bye' }[t];
-      const penalty = t === 'wd' || t === 'nb';
-      const choices = penalty ? [0, 1, 2, 3, 4, 6] : [1, 2, 3, 4];
-      const hint = t === 'wd' ? 'Wide के 1 run के अलावा कितने run भागे?' : t === 'nb' ? 'Batsman ने bat से कितने run बनाए?' : 'कितने run भागे?';
+      const title = t === 'bye' ? 'Bye' : 'Leg Bye';
       return { key: 'm', close: true, html: `
-        <h2>${title}</h2><p class="muted">${hint}</p>
-        <div class="choice-grid">${choices.map(n => `<button class="key" data-extrarun="${n}">${penalty ? (n ? '+' + n : 'सिर्फ़ ' + title) : n}</button>`).join('')}</div>` };
+        <h2>${title}</h2><p class="muted">कितने run भागे?</p>
+        <div class="choice-grid">${[1, 2, 3, 4].map(n => `<button class="key" data-extrarun="${n}">${n}</button>`).join('')}</div>` };
     }
     /* wicket */
     const w = manualSheet;
@@ -565,7 +610,7 @@
     if (navigator.vibrate) navigator.vibrate(15);
     return true;
   }
-  const opts = () => ({ autoBowler: prefs.autoBowler });
+  const opts = () => ({ autoBowler: prefs.autoBowler, autoBatter: prefs.autoBatter });
 
   const actions = {
     'start-match': startMatch,
@@ -620,6 +665,8 @@
     if (d.tab) { dismissed = ''; manualSheet = null; showTab(d.tab); }
     else if (d.act) actions[d.act]?.();
     else if (d.run !== undefined) apply(R.delivery(match, 'run', +d.run, opts()));
+    else if (d.quick) apply(R.delivery(match, d.quick, 0, opts()));
+    else if (d.step) apply(R.changeExtraRuns(match, +d.step));
     else if (d.extra) { manualSheet = { type: 'extra', extra: d.extra }; renderSheet(); }
     else if (d.extrarun !== undefined) apply(R.delivery(match, manualSheet.extra, +d.extrarun, opts()));
     else if (d.bowler !== undefined) {
@@ -636,16 +683,13 @@
       if (d.w === 'ball' && d.v === 'wd' && !['runout', 'stumped', 'hitwicket'].includes(manualSheet.kind)) manualSheet.kind = 'runout';
       renderSheet();
     }
-    else if (d.chip) apply(R.adjustRuns(match, +d.chip, $('bubbleMode').value));
   });
 
   document.addEventListener('change', e => {
     if (e.target.id === 'teamA' || e.target.id === 'teamB') fillBatFirst();
-    if (e.target.id === 'autoBowler') { prefs.autoBowler = e.target.checked; write('rplPrefs', prefs); }
+    if (e.target.id === 'autoBowler' || e.target.id === 'autoBatter') { prefs[e.target.id] = e.target.checked; write('rplPrefs', prefs); }
     if (e.target.id === 'fielder' && manualSheet) manualSheet.fielder = e.target.value;
   });
-
-  $('bubbleBox').addEventListener('toggle', () => { if ($('bubbleBox').open) renderChips(); });
 
   showTab(match ? 'score' : 'setup');
 })();
