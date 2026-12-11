@@ -168,38 +168,21 @@
       <div class="stat-row">${stats.map(s => `<div><small>${s[0]}</small><b>${s[1]}</b></div>`).join('')}</div>`;
   }
 
-  function renderCrease(i) {
-    const batRow = (x, end) => {
-      if (x < 0) return `<tr><td colspan="6" class="muted">नया batsman आना बाकी</td></tr>`;
-      const p = i.bats[x];
-      return `<tr class="${end === 'striker' ? 'on' : ''}">
-        <td><button class="name-btn" data-change="${end}">${esc(p.name)}${end === 'striker' ? ' <span class="strike">🏏</span>' : ''}</button></td>
-        <td class="runs">${p.r}</td><td>${p.b}</td><td>${p[4]}</td><td>${p[6]}</td><td>${R.strikeRate(p)}</td></tr>`;
-    };
-    const bo = i.bowls[i.bowler];
-    $('crease').innerHTML = `
-      <table class="mini">
-        <thead><tr><th>Batsman</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
-        <tbody>${batRow(i.striker, 'striker')}${batRow(i.non, 'non')}</tbody>
-      </table>
-      <p class="partner">Partnership: <b>${i.partner.r}</b> (${i.partner.b} balls)${i.fow.length ? ` • Last wicket: ${esc(i.fow.at(-1).name)} ${i.fow.at(-1).r}/${i.fow.at(-1).w}` : ''}</p>
-      <table class="mini">
-        <thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Eco</th></tr></thead>
-        <tbody><tr><td><button class="name-btn" data-act="change-bowler">${esc(bo.name)}</button></td>
-        <td>${R.oversText(bo.b)}</td><td>${bo.m}</td><td>${bo.r}</td><td class="runs">${bo.w}</td><td>${R.economy(bo)}</td></tr></tbody>
-      </table>`;
-  }
-
   const ballClass = l => l.includes('W') && !l.startsWith('Wd') || l.endsWith('+W') ? 'w' : l === '4' ? 'four' : l === '6' ? 'six' : /Wd|Nb|B|Lb/.test(l) ? 'ex' : '';
   const balls = list => list.map(l => `<span class="ball ${ballClass(l)}">${l}</span>`).join('');
 
   function renderOver(i) {
     const o = i.overLog.at(-1);
-    const live = o && !o.done;
+    const live = o && !o.done ? o : null;
     const previous = i.overLog.filter(x => x.done).slice(-3).reverse();
-    $('thisOver').innerHTML = `
-      <div class="over-line"><b>इस over</b><div class="balls">${live ? balls(o.balls) : '<span class="muted">नया over</span>'}</div>${live ? `<b>${o.runs}</b>` : ''}</div>
-      ${previous.map(p => `<div class="over-line old"><span>Over ${p.no} • ${esc(i.bowls[p.bowler].name)}</span><div class="balls">${balls(p.balls)}</div><b>${p.runs}</b></div>`).join('')}`;
+    const box = (title, runs, list, cls) => `
+      <div class="over-box ${cls}">
+        <div class="over-box-head"><b>${title}</b><span>${runs}</span></div>
+        <div class="balls">${list}</div>
+      </div>`;
+    $('thisOver').innerHTML =
+      box(live ? `इस over • Over ${live.no} • ${esc(i.bowls[live.bowler].name)}` : 'इस over', live ? R.plural(live.runs, 'run') : '', live ? balls(live.balls) : '<span class="muted">नया over</span>', 'live') +
+      previous.map(p => box(`Over ${p.no} • ${esc(i.bowls[p.bowler].name)}`, R.plural(p.runs, 'run'), balls(p.balls), 'old')).join('');
   }
 
   /* Shown right after a wide / no ball: each tap on + adds one more run. */
@@ -229,13 +212,13 @@
       const p = i.bats[x], onStrike = x === i.striker;
       return `
       <div class="player ${onStrike ? 'striker' : ''}">
-        <div class="player-head"><h4>${esc(p.name)}</h4><span>${onStrike ? '🏏 STRIKE पर' : 'दूसरे छोर पर'}</span></div>
+        <div class="player-head"><h4><button class="name-btn" data-change="${onStrike ? 'striker' : 'non'}" title="Batsman बदलें">${esc(p.name)} ✎</button></h4><span>${onStrike ? '🏏 STRIKE पर' : 'दूसरे छोर पर'}</span></div>
         <div class="figures">${figure('Runs', p.r)}${figure('Balls', p.b)}${figure('चौके', p[4])}${figure('छक्के', p[6])}${figure('Strike Rate', R.strikeRate(p))}</div>
       </div>`;
     };
     const bo = i.bowls[i.bowler];
-    /* fixed order, so a name does not jump around when the strike changes */
-    const atCrease = [i.striker, i.non].filter(x => x >= 0).sort((a, b) => i.bats[a].order - i.bats[b].order);
+    const atCrease = [i.striker, i.non].filter(x => x >= 0); /* striker first */
+    const out = i.fow.at(-1);
 
     $('commentary').innerHTML = `
       <h2>🎙 Commentary Box</h2>
@@ -243,11 +226,12 @@
       <div class="zone bat-zone">
         <h3>🏏 BATTING — ${esc(teamName(i.bat))}</h3>
         ${atCrease.map(batter).join('')}
+        <p class="partner">Partnership: <b>${i.partner.r}</b> (${i.partner.b} balls)${out ? ` • Last wicket: ${esc(out.name)} ${out.r}/${out.w}` : ''}</p>
       </div>
       <div class="zone bowl-zone">
         <h3>🎯 BOWLING — ${esc(teamName(i.bowl))}</h3>
         <div class="player">
-          <div class="player-head"><h4>${esc(bo.name)}</h4></div>
+          <div class="player-head"><h4><button class="name-btn" data-act="change-bowler" title="Bowler बदलें">${esc(bo.name)} ✎</button></h4></div>
           <div class="figures">${figure('Overs', R.oversText(bo.b))}${figure('Runs दिए', bo.r)}${figure('Wickets', bo.w)}${figure('Economy', R.economy(bo))}${figure('Wd / Nb', bo.wd + ' / ' + bo.nb)}</div>
         </div>
       </div>`;
@@ -264,8 +248,16 @@
     $('overFilter').innerHTML = overs.length ? chip(0, 'सभी') + overs.map(n => chip(n, 'Over ' + n)).join('') : '';
     const o = overFilter && i.overLog.find(x => x.no === overFilter);
     $('overSummary').innerHTML = o ? `<div class="over-summary"><b>Over ${o.no} • ${o.bowlers.map(x => esc(i.bowls[x].name)).join(', ')} • ${R.plural(o.runs, 'run')}</b><div class="balls">${balls(o.balls)}</div></div>` : '';
-    const list = overFilter ? i.events.filter(e => R.eventOver(e) === overFilter) : i.events;
-    $('timeline').innerHTML = list.map(e => `<div class="event ${e.includes('WICKET') ? 'w' : ''}">${esc(e)}</div>`).join('') || '<p class="muted">अभी कोई ball नहीं</p>';
+    const row = e => {
+      const b = R.eventBall(e);
+      const cls = e.includes('WICKET') ? 'w' : e.endsWith('FOUR!') ? 'four' : e.endsWith('SIX!') ? 'six' : /^(Wd|Nb)$/.test(b.no) ? 'ex' : '';
+      return `<div class="event ${cls}"><span class="ball ${cls}">${b.no}</span><span>${esc(b.text)}</span></div>`;
+    };
+    /* newest over first; inside an over the balls read 1, 2, 3 ... 6 */
+    const oldestFirst = i.events.slice().reverse();
+    $('timeline').innerHTML = (overFilter ? [overFilter] : overs.slice().reverse()).map(n =>
+      (overFilter ? '' : `<h4 class="over-head">Over ${n}</h4>`) + oldestFirst.filter(e => R.eventOver(e) === n).map(row).join('')
+    ).join('') || '<p class="muted">अभी कोई ball नहीं</p>';
   }
 
   function renderNotice(i) {
@@ -295,7 +287,6 @@
     const i = R.cur(match);
     renderHero(i);
     renderNotice(i);
-    renderCrease(i);
     renderOver(i);
     renderExtraBar(i);
     renderCommentary(i);
@@ -645,7 +636,12 @@
       manualSheet = { type: 'bowler' };
       renderSheet();
     },
-    'close-sheet'() { dismissed = $('sheetBody').dataset.key; closeSheet(); },
+    'close-sheet'() {
+      /* only the openers sheet needs remembering; sheets the user opened can be opened again */
+      const key = $('sheetBody').dataset.key;
+      if (key !== 'm') dismissed = key;
+      closeSheet();
+    },
     openers() { dismissed = ''; renderSheet(); },
     'confirm-openers'() {
       if (!R.setOpeners(match, +$('oStriker').value, +$('oNon').value, +$('oBowler').value)) return toast('Striker और Non-Striker अलग होने चाहिए');

@@ -426,8 +426,18 @@
     return Number(overs) + (extra || balls !== '0' ? 1 : 0);
   }
 
+  /* Splits a ball-by-ball line into its ball number (1-6, or Wd / Nb) and the description. */
+  function eventBall(text) {
+    const found = /^\d+\.(\d)(\+?)\s+(.*)$/.exec(text);
+    if (!found) return { no: '•', text };
+    const [, ball, extra, rest] = found;
+    let no = ball === '0' ? '6' : ball;
+    if (extra) no = rest.includes(': No ball') ? 'Nb' : rest.includes(': Wide') ? 'Wd' : 'W';
+    return { no, text: rest };
+  }
+
   const api = {
-    eventOver,
+    eventBall, eventOver,
     MAX_WICKETS, emptyInnings, upgradeInnings, cur, oversText, runRate, strikeRate, economy, target, ballsLeft,
     undo, canScore, suggestBowler, delivery, wicket, yetToBat, sendBatter, setOpeners, setBowler,
     replaceBatter, manualSwap, changeExtraRuns, endInnings, startSecondInnings, resultText, playerOfMatch,
