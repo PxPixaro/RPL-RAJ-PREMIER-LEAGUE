@@ -220,16 +220,28 @@ summary { font-weight: 900; cursor: pointer; }
 .tiles small { display: block; font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
 .tiles b { font-size: 34px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .tiles b small { display: inline; font-size: 13px; text-transform: none; }
-.player { background: rgba(255, 255, 255, .85); border-radius: 16px; padding: 12px 14px; margin-top: 8px; }
-.player.star { background: var(--ink); color: #fff; margin-top: 12px; }
-.player-head span { font-size: 12px; font-weight: 800; color: var(--muted); }
-.player.star .player-head span { color: var(--gold); }
+.zone { border: 2px solid var(--zone); border-radius: 18px; padding: 0 8px 8px; margin-top: 16px; background: var(--tint); }
+.zone h3 { margin: 0 -8px; padding: 9px 14px; background: var(--zone); color: #fff; border-radius: 15px 15px 0 0; letter-spacing: .5px; }
+.bat-zone { --zone: var(--blue); --tint: rgba(0, 102, 179, .10); }
+.bowl-zone { --zone: #b81d17; --tint: rgba(229, 38, 31, .10); }
+.player { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
+.player.striker { background: #fff4c7; border: 2px solid #e0a800; }
+.player-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.player-head span { font-size: 11px; font-weight: 900; color: var(--muted); white-space: nowrap; }
+.player.striker .player-head span { background: var(--ink); color: var(--gold); padding: 4px 9px; border-radius: 99px; }
 .player h4 { margin: 0; font-size: 24px; overflow-wrap: anywhere; }
 .figures { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 6px; text-align: center; font-variant-numeric: tabular-nums; }
 .figures b { display: block; font-size: 22px; }
 .figures div:first-child b { font-size: 28px; line-height: 1.1; }
 .figures div { align-self: end; }
 .figures small { display: block; font-size: 11px; font-weight: 700; opacity: .7; }
+
+/* ---------- over filter ---------- */
+.over-filter { display: flex; gap: 6px; overflow-x: auto; padding: 10px 2px 6px; }
+.over-chip { flex: none; padding: 8px 13px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-weight: 800; font-size: 13px; cursor: pointer; }
+.over-chip.selected { background: var(--ink); color: #fff; }
+.over-summary { background: #fff; border-radius: 14px; padding: 10px 12px; margin-top: 4px; font-size: 14px; }
+.over-summary .balls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
 @media (min-width: 821px) {
   /* these numbers are shown large in the commentary box on the right */

@@ -271,7 +271,7 @@
 
     const prefix = ball === 'wd' ? 'Wd+' : ball === 'nb' ? 'Nb+' : '';
     addToOver(i, prefix + (runs ? runs + '+W' : 'W'), total, conceded);
-    i.events.unshift(`${oversText(i.balls)}  WICKET! ${outBat.name} ${outBat.how} — ${outBat.r} (${outBat.b})`);
+    i.events.unshift(`${oversText(i.balls)}${legal ? '' : '+'}  WICKET! ${outBat.name} ${outBat.how} — ${outBat.r} (${outBat.b})`);
 
     if (runs % 2 === 1) swapEnds(i);
     /* mark the empty end; the over change may move it to the other end */
@@ -418,7 +418,16 @@
     return bits.join(' & ');
   }
 
+  /* Which over a ball-by-ball line belongs to. "0.6" is written "1.0"; a "+" marks a wide or no ball. */
+  function eventOver(text) {
+    const found = /^(\d+)\.(\d)(\+?)/.exec(text);
+    if (!found) return 0;
+    const [, overs, balls, extra] = found;
+    return Number(overs) + (extra || balls !== '0' ? 1 : 0);
+  }
+
   const api = {
+    eventOver,
     MAX_WICKETS, emptyInnings, upgradeInnings, cur, oversText, runRate, strikeRate, economy, target, ballsLeft,
     undo, canScore, suggestBowler, delivery, wicket, yetToBat, sendBatter, setOpeners, setBowler,
     replaceBatter, manualSwap, changeExtraRuns, endInnings, startSecondInnings, resultText, playerOfMatch,

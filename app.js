@@ -225,28 +225,47 @@
     tiles.push(['Extras', i.extras]);
 
     const figure = (label, value) => `<div><b>${value}</b><small>${label}</small></div>`;
-    const batter = (p, title, cls) => `
-      <div class="player ${cls}">
-        <div class="player-head"><span>${title}</span><h4>${esc(p.name)}</h4></div>
+    const batter = x => {
+      const p = i.bats[x], onStrike = x === i.striker;
+      return `
+      <div class="player ${onStrike ? 'striker' : ''}">
+        <div class="player-head"><h4>${esc(p.name)}</h4><span>${onStrike ? '🏏 STRIKE पर' : 'दूसरे छोर पर'}</span></div>
         <div class="figures">${figure('Runs', p.r)}${figure('Balls', p.b)}${figure('चौके', p[4])}${figure('छक्के', p[6])}${figure('Strike Rate', R.strikeRate(p))}</div>
       </div>`;
-    const bowler = (p, title, cls) => `
-      <div class="player ${cls}">
-        <div class="player-head"><span>${title}</span><h4>${esc(p.name)}</h4></div>
-        <div class="figures">${figure('Overs', R.oversText(p.b))}${figure('Runs दिए', p.r)}${figure('Wickets', p.w)}${figure('Economy', R.economy(p))}${figure('Wd / Nb', p.wd + ' / ' + p.nb)}</div>
-      </div>`;
-    const top = bestBatter(i), best = bestBowler(i);
-    const atCrease = [i.striker, i.non].filter(x => x >= 0);
+    };
+    const bo = i.bowls[i.bowler];
+    /* fixed order, so a name does not jump around when the strike changes */
+    const atCrease = [i.striker, i.non].filter(x => x >= 0).sort((a, b) => i.bats[a].order - i.bats[b].order);
 
     $('commentary').innerHTML = `
       <h2>🎙 Commentary Box</h2>
       <div class="tiles">${tiles.map(t => `<div><small>${t[0]}</small><b>${t[1]}</b></div>`).join('')}</div>
-      ${top && top.r ? batter(top, `🔥 सबसे ज़्यादा run${top.out ? ' (out)' : ''}`, 'star') : ''}
-      <h3>अभी Batting</h3>
-      ${atCrease.map(x => batter(i.bats[x], x === i.striker ? '🏏 Strike पर' : 'दूसरे छोर पर', '')).join('')}
-      <h3>अभी Bowling</h3>
-      ${bowler(i.bowls[i.bowler], '🎯 Bowler', '')}
-      ${best && best.w && best !== i.bowls[i.bowler] ? bowler(best, '⭐ सबसे अच्छा Bowler', 'star') : ''}`;
+      <div class="zone bat-zone">
+        <h3>🏏 BATTING — ${esc(teamName(i.bat))}</h3>
+        ${atCrease.map(batter).join('')}
+      </div>
+      <div class="zone bowl-zone">
+        <h3>🎯 BOWLING — ${esc(teamName(i.bowl))}</h3>
+        <div class="player">
+          <div class="player-head"><h4>${esc(bo.name)}</h4></div>
+          <div class="figures">${figure('Overs', R.oversText(bo.b))}${figure('Runs दिए', bo.r)}${figure('Wickets', bo.w)}${figure('Economy', R.economy(bo))}${figure('Wd / Nb', bo.wd + ' / ' + bo.nb)}</div>
+        </div>
+      </div>`;
+  }
+
+  /* Ball by ball, either everything or one chosen over. */
+  let overFilter = 0, overFilterFor = '';
+  function renderTimeline(i) {
+    const key = match.id + ':' + match.innings;
+    if (key !== overFilterFor) { overFilterFor = key; overFilter = 0; }
+    const overs = [...new Set(i.events.map(R.eventOver).filter(Boolean))].sort((a, b) => a - b);
+    if (!overs.includes(overFilter)) overFilter = 0;
+    const chip = (n, label) => `<button class="over-chip ${overFilter === n ? 'selected' : ''}" data-over="${n}" aria-pressed="${overFilter === n}">${label}</button>`;
+    $('overFilter').innerHTML = overs.length ? chip(0, 'सभी') + overs.map(n => chip(n, 'Over ' + n)).join('') : '';
+    const o = overFilter && i.overLog.find(x => x.no === overFilter);
+    $('overSummary').innerHTML = o ? `<div class="over-summary"><b>Over ${o.no} • ${o.bowlers.map(x => esc(i.bowls[x].name)).join(', ')} • ${R.plural(o.runs, 'run')}</b><div class="balls">${balls(o.balls)}</div></div>` : '';
+    const list = overFilter ? i.events.filter(e => R.eventOver(e) === overFilter) : i.events;
+    $('timeline').innerHTML = list.map(e => `<div class="event ${e.includes('WICKET') ? 'w' : ''}">${esc(e)}</div>`).join('') || '<p class="muted">अभी कोई ball नहीं</p>';
   }
 
   function renderNotice(i) {
@@ -284,7 +303,7 @@
     document.querySelectorAll('.pad button, [data-act="swap"]').forEach(b => { b.disabled = !can; });
     $('autoBowler').checked = prefs.autoBowler;
     $('autoBatter').checked = prefs.autoBatter;
-    $('timeline').innerHTML = i.events.slice(0, 60).map(e => `<div class="event ${e.includes('WICKET') ? 'w' : ''}">${esc(e)}</div>`).join('') || '<p class="muted">अभी कोई ball नहीं</p>';
+    renderTimeline(i);
   }
 
   /* ---------- full scorecard ---------- */
@@ -665,6 +684,7 @@
     if (d.tab) { dismissed = ''; manualSheet = null; showTab(d.tab); }
     else if (d.act) actions[d.act]?.();
     else if (d.run !== undefined) apply(R.delivery(match, 'run', +d.run, opts()));
+    else if (d.over !== undefined) { overFilter = +d.over; renderTimeline(R.cur(match)); }
     else if (d.quick) apply(R.delivery(match, d.quick, 0, opts()));
     else if (d.step) apply(R.changeExtraRuns(match, +d.step));
     else if (d.extra) { manualSheet = { type: 'extra', extra: d.extra }; renderSheet(); }
