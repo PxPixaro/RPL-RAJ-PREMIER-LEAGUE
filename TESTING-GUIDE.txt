@@ -114,4 +114,8 @@ TEST 9: Tournament (Semi Final > Grand Final) aur Series
    Best Bowler: zyada wicket > kam economy > zyada bowled.
 6. Test ke baad asli tournament se pehle "Series मिटाएँ" dabayein (password lagega).
 
+Legends: Match Type me "Legends Grand Final" chunein (dono Legends team apne aap aati hain).
+Ye ek hi match hai aur 4 team wale tournament ke awards me nahi gina jata.
+Series page par iska alag result aur "Legends Grand Final ka PDF" button hai.
+
 Auto-save: Google Sheet aur phone ki backup copy har 10 second me update hoti hai.

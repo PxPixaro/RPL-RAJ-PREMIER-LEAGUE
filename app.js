@@ -91,6 +91,8 @@
       stage: match.stage || 'league',
       season: config.season,
       tieWinner: at >= 0 ? series[at].tieWinner : undefined,
+      overs: match.overs,
+      note: match.note,
       date: at >= 0 ? series[at].date : new Date().toLocaleString(),
       teams: `${teamName(match.data[0].bat)} vs ${teamName(match.data[1].bat)}`,
       score: match.data.map(i => `${i.r}/${i.w}`).join(' & '),
@@ -166,7 +168,10 @@
   window.rplNeedsPassword = () => !!(match && match.data.some(i => i.done)) || series.length > 0;
 
   /* ---------- tournament stages ---------- */
-  const STAGES = { league: 'League Match', sf1: 'Semi Final 1', sf2: 'Semi Final 2', final: 'Grand Final' };
+  const STAGES = { league: 'League Match', sf1: 'Semi Final 1', sf2: 'Semi Final 2', final: 'Grand Final', legends: 'Legends Grand Final' };
+  /* The two Legends teams play one direct Grand Final, kept apart from the four-team tournament. */
+  const LEGENDS = [4, 5];
+  const mainSeries = () => series.filter(m => m.stage !== 'legends');
   const stageMatch = stage => [...series].reverse().find(m => m.stage === stage);
   const winnerOf = stage => { const m = stageMatch(stage); return m ? R.matchWinner(m) : null; };
   const nextStage = () => (!stageMatch('sf1') ? 'sf1' : !stageMatch('sf2') ? 'sf2' : !stageMatch('final') ? 'final' : 'league');
@@ -175,7 +180,9 @@
   function fillStageTeams() {
     const stage = $('stage').value;
     let pair = null;
-    if (stage === 'final') {
+    if (stage === 'legends') pair = LEGENDS;
+    else if (stage === 'sf1' && (LEGENDS.includes(+$('teamA').value) || LEGENDS.includes(+$('teamB').value))) pair = [0, 1];
+    else if (stage === 'final') {
       const a = winnerOf('sf1'), b = winnerOf('sf2');
       if (a !== null && b !== null && a !== b) pair = [a, b];
     } else if (stage === 'sf2' && stageMatch('sf1')) {
@@ -506,7 +513,7 @@
 
   /* Winner, runners-up, best batsman, best bowler and man of the series. */
   function awards() {
-    const stats = R.seriesStats(series);
+    const stats = R.seriesStats(mainSeries());
     const final = stageMatch('final');
     const champion = final ? R.matchWinner(final) : null;
     const runner = champion === null ? null : final.data.map(i => i.bat).find(t => t !== champion);
@@ -532,6 +539,35 @@
       <b>${w === null ? 'Tie: नीचे Matches list में winner चुनें' : esc(teamName(w)) + (stage === 'final' ? ' Champion' : ' Final में')}</b></div>`;
   }
 
+  /* Its own result box, with its own PDF. */
+  function legendsCard() {
+    const m = stageMatch('legends');
+    if (!m) return `<div class="card glass legends-card"><h2>👑 Legends Grand Final</h2><p class="muted">${esc(teamName(LEGENDS[0]))} vs ${esc(teamName(LEGENDS[1]))} — एक ही मैच। नया मैच में Match Type "Legends Grand Final" चुनें।</p></div>`;
+    const w = R.matchWinner(m);
+    const stats = R.seriesStats([m]);
+    const bat = stats.bat[0] && stats.bat[0].r ? stats.bat[0] : null;
+    const bowl = stats.bowl[0] && stats.bowl[0].w ? stats.bowl[0] : null;
+    const award = (cls, label, name, text) => `<div class="award ${cls}"><small>${label}</small><b>${name}</b><span>${text}</span></div>`;
+    const other = w === null ? null : m.data.map(i => i.bat).find(t => t !== w);
+    return `<div class="card glass legends-card"><h2>👑 Legends Grand Final</h2>
+      <p class="muted">${esc(m.teams)} • ${esc(m.score)} • ${esc(m.winner)} • Man of the Match: ${esc(m.mom)}</p>
+      <div class="awards">
+        ${award('gold', '🏆 LEGENDS CHAMPION', w === null ? 'Tie' : esc(teamName(w)), w === null ? 'नीचे Matches list में winner चुनें' : '')}
+        ${award('silver', '🥈 RUNNERS UP', other === null ? '-' : esc(teamName(other)), '')}
+        ${award('', '🏏 BEST BATSMAN', bat ? esc(bat.name) : '-', bat ? esc(teamName(bat.team)) + ' • ' + batLine(bat) : '')}
+        ${award('', '🎯 BEST BOWLER', bowl ? esc(bowl.name) : '-', bowl ? esc(teamName(bowl.team)) + ' • ' + bowlLine(bowl) : '')}
+      </div>
+      <button class="btn primary big" data-act="legends-pdf">⬇ Legends Grand Final का PDF</button></div>`;
+  }
+
+  /* Full result PDF of a saved match, even when another match is running now. */
+  function savedMatchPdf(entry) {
+    if (!entry) return;
+    const running = match;
+    match = { id: entry.id, data: entry.data, innings: 1, complete: true, overs: entry.overs || Math.ceil(Math.max(...entry.data.map(i => i.balls)) / 6), note: entry.note || '', stage: entry.stage };
+    try { resultPdf(); } finally { match = running; } /* the page is built at once, before printing */
+  }
+
   function renderSeries() {
     if (!series.length) {
       $('seriesBox').innerHTML = '<div class="card glass empty"><h2>अभी कोई मैच पूरा नहीं हुआ</h2><p class="muted">पहले Semi Final 1, फिर Semi Final 2, फिर Grand Final खेलें। हर मैच खत्म होते ही यहाँ अपने आप जुड़ जाएगा।</p></div>';
@@ -540,7 +576,7 @@
     const a = awards();
     const table = {};
     const row = t => (table[t] = table[t] || { p: 0, w: 0, l: 0, t: 0, pts: 0 });
-    series.forEach(m => {
+    mainSeries().forEach(m => {
       const w = R.matchWinner(m);
       m.data.forEach(i => {
         const r = row(i.bat);
@@ -556,6 +592,7 @@
 
     $('seriesBox').innerHTML = `
       <div class="card glass"><h2>🏆 ${esc(config.season)} Knockout</h2><div class="stages">${['sf1', 'sf2', 'final'].map(stageCard).join('')}</div></div>
+      ${legendsCard()}
       <div class="card glass"><h2>Points Table</h2>${scroll(`
         <thead><tr><th>Team</th><th>P</th><th>W</th><th>L</th><th>T</th><th>Pts</th></tr></thead>
         <tbody>${Object.entries(table).sort((x, y) => y[1].pts - x[1].pts).map(([t, v]) => `<tr><td class="who"><b>${esc(teamName(+t))}</b></td><td>${v.p}</td><td>${v.w}</td><td>${v.l}</td><td>${v.t}</td><td class="runs">${v.pts}</td></tr>`).join('')}</tbody>`)}</div>
@@ -996,6 +1033,8 @@
       add('blank');
       add('match', ['📊 Matches', 'Teams', '', 'Score', 'Winner', '', 'Man of the Match']);
       series.forEach(m => add('row', [m.date, m.teams, STAGES[m.stage] || '', m.score, m.winner, '', m.mom]));
+      const legends = stageMatch('legends');
+      if (legends) { add('blank'); add('match', ['👑 Legends Grand Final']); add('row', [legends.teams, legends.score, '', legends.winner, '', '', legends.mom]); }
       const a = awards();
       add('blank');
       add('result', ['🏆 Series Result']);
@@ -1037,6 +1076,7 @@
       if (R.undoTouchesLocked(match) && !(await askPassword('Finish ho chuki innings me badlav ke liye password daalein.'))) return;
       if (!apply(R.undo(match))) toast('Undo करने को कुछ नहीं है');
     },
+    'legends-pdf'() { savedMatchPdf(stageMatch('legends')); },
     'teams-pdf'() { squadPdf(teams.map((t, i) => i)); },
     'match-players'() { manualSheet = { type: 'players' }; renderSheet(); },
     swap() { apply(R.manualSwap(match)); },

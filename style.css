@@ -238,6 +238,7 @@ td.who small { color: var(--muted); font-size: 11px; }
 .stage-card > b { display: block; margin-top: 8px; font-size: 15px; color: var(--blue); }
 .stage-team { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 15px; color: var(--muted); }
 .stage-team.won { color: var(--ink); font-weight: 700; }
+.legends-card { border-top: 5px solid #7c3aed; }
 .awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
 .award { background: linear-gradient(135deg, #0b1730, #16305c); color: #fff; border-radius: 16px; padding: 14px 16px; text-align: center; box-shadow: 0 5px 0 #000a1c; }
 .award.gold { background: linear-gradient(#ffe27a, #ffc400); color: var(--ink); box-shadow: 0 5px 0 #b98a00; }
