@@ -6,11 +6,16 @@
   const MAX_WICKETS = 10;
   const num = v => Number(v) || 0;
 
-  function newBatter(name) {
-    return { name, r: 0, b: 0, dot: 0, 1: 0, 2: 0, 3: 0, 4: 0, 6: 0, out: false, how: '', order: 0 };
+  /* A player is a plain name, or {name, role, post ('C' / 'VC'), sub (came in by swipe)}. */
+  const who = x => (typeof x === 'string' ? { name: x } : x);
+  const marks = o => ({ role: o.role || '', post: o.post || '', sub: !!o.sub });
+  function newBatter(x) {
+    const o = who(x);
+    return { name: o.name, ...marks(o), r: 0, b: 0, dot: 0, 1: 0, 2: 0, 3: 0, 4: 0, 6: 0, out: false, how: '', order: 0 };
   }
-  function newBowlerStat(name) {
-    return { name, r: 0, b: 0, w: 0, wd: 0, nb: 0, m: 0, dot: 0 };
+  function newBowlerStat(x) {
+    const o = who(x);
+    return { name: o.name, ...marks(o), r: 0, b: 0, w: 0, wd: 0, nb: 0, m: 0, dot: 0 };
   }
 
   function emptyInnings(bat, bowl, batPlayers, bowlPlayers) {

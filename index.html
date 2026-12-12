@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
@@ -158,7 +158,7 @@
   <section id="tab-teams" class="tab" hidden>
     <div class="card glass">
       <h2>Teams और Players</h2>
-      <p class="muted">हर team के 11 नाम, एक line में एक नाम। बदलने के बाद नीचे <b>Save करें</b> दबाएँ। चालू मैच में भी नाम update हो जाएँगे।</p>
+      <p class="muted">हर team के 16 players: 🟢 1–11 खेलेंगे, 🟠 12वाँ player, 🔴 13–16 bench। हर player का role और Captain / Vice Captain चुनें। Player बदलना हो तो उसके आगे <b>⇄ Swipe</b> दबाएँ, फिर bench से जिसे लाना है उसका <b>⇄ Swipe</b>। बाकी बदलाव के बाद <b>Save करें</b> दबाएँ।</p>
     </div>
     <div id="teamEditor" class="team-grid"></div>
     <div class="savebar glass"><button class="btn primary big" data-act="save-teams">💾 Save करें</button></div>
@@ -169,10 +169,10 @@
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="printArea"></div>
 
-<script src="engine.js?v=8"></script>
-<script src="app.js?v=8"></script>
-<script src="sync.js?v=8"></script>
-<script src="backup.js?v=8"></script>
+<script src="engine.js?v=9"></script>
+<script src="app.js?v=9"></script>
+<script src="sync.js?v=9"></script>
+<script src="backup.js?v=9"></script>
 <script>
   /* lets the page open without internet after the first visit */
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {

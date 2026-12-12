@@ -177,6 +177,30 @@ td.who small { color: var(--muted); font-size: 11px; }
 .sync-badge.ok { background: #e0f5ec; color: var(--green); }
 .sync-badge.bad { background: #fde5e4; color: var(--red); }
 
+/* ---------- squad: 16 players, swipe ---------- */
+.tag { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: .3px; color: #fff; }
+.tag.c { background: #0066b3; }
+.tag.vc { background: #5b8fc4; }
+.tag.wk { background: #12865c; }
+.tag.sub { background: #f08a00; }
+.roster-head { margin: 14px 0 6px; font-size: 15px; }
+.slot-row { --z: #12a063; --zbg: #e7f8ef; display: grid; grid-template-columns: 34px 1fr 1fr; grid-template-areas: "no name name" "no role post" "no swap swap"; gap: 6px; align-items: center; padding: 8px; margin-bottom: 8px; border-radius: 14px; background: var(--zbg); border: 2px solid var(--z); box-shadow: 0 3px 0 var(--z); }
+.slot-row.z-o { --z: #f08a00; --zbg: #fff1de; }
+.slot-row.z-r { --z: #d9261c; --zbg: #fde7e5; }
+.slot-row.picked { outline: 3px dashed var(--ink); outline-offset: 2px; background: #fff8cc; }
+.slot-no { grid-area: no; align-self: start; width: 30px; height: 30px; border-radius: 50%; background: var(--z); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.slot-row input, .slot-row select { margin: 0; padding: 8px 10px; font-size: 15px; }
+.slot-name { grid-area: name; }
+.slot-row select:nth-of-type(1) { grid-area: role; }
+.slot-row select:nth-of-type(2) { grid-area: post; }
+.swap-btn { grid-area: swap; border: 0; border-radius: 10px; padding: 8px; background: var(--z); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+.sub-note { grid-column: 2 / 4; font-size: 12px; font-weight: 700; color: #b35f00; }
+.swap-hint { margin: 10px 0 0; padding: 8px 12px; background: #fff8cc; border: 2px dashed var(--ink); border-radius: 12px; font-weight: 600; }
+@media (min-width: 640px) {
+  .slot-row { grid-template-columns: 34px 1.3fr 1fr 1fr auto; grid-template-areas: "no name role post swap"; }
+  .sub-note { grid-column: 2 / 6; grid-row: 2; }
+}
+
 /* ---------- phone backup ---------- */
 #backupCard h3 { margin: 14px 0 6px; font-size: 15px; }
 .snaps { max-height: 260px; overflow-y: auto; }
@@ -309,7 +333,7 @@ summary { font-weight: 900; cursor: pointer; }
 #seriesBox .btn { margin-top: 12px; }
 
 /* ---------- teams ---------- */
-.team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr)); gap: 12px; }
 .team-grid .card { margin: 0; border-top: 5px solid var(--team); }
 .team-card-head { display: flex; align-items: center; gap: 10px; }
 .savebar { position: sticky; bottom: 10px; border-radius: 18px; padding: 10px; margin-top: 12px; }

@@ -87,6 +87,13 @@
 
   const listSnapshots = () => run('snaps', 'readonly', s => s.getAll()).then(all => (all || []).sort((a, b) => b.at - a.at));
 
+  /* used by the Sheet merge, so nothing is lost if the merge picked the wrong side */
+  window.rplSnapshotData = async (label, data) => {
+    await run('snaps', 'readwrite', s => s.add({ at: Date.now(), label, key: 'merge', data }));
+    await prune();
+    renderList();
+  };
+
   window.addEventListener('rpl-saved', () => {
     clearTimeout(timer);
     timer = setTimeout(() => snapshot().catch(() => {}), 1000);

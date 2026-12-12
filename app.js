@@ -8,14 +8,20 @@
   /* ---------- saved data ---------- */
   const GROUP_LOGO = 'assets/web/group.webp';
   const DEFAULT_TEAMS = [
-    { name: 'RAJ KINGS XI', color: '#e5261f', logo: 'assets/web/kings.webp' },
-    { name: 'RAJ ROYALS XI', color: '#12865c', logo: 'assets/web/royals.webp' },
-    { name: 'RAJ STRIKERS XI', color: '#d99a00', logo: 'assets/web/strikers.webp' },
-    { name: 'RAJ SUPER XI', color: '#0066b3', logo: 'assets/web/super.webp' },
+    { name: 'RAJ KINGS XI', color: '#e5261f', logo: 'assets/web/kings.webp?v=2' },
+    { name: 'RAJ ROYALS XI', color: '#0e8f9c', logo: 'assets/web/royals.webp?v=2' },
+    { name: 'RAJ STRIKERS XI', color: '#d99a00', logo: 'assets/web/strikers.webp?v=2' },
+    { name: 'RAJ SUPER XI', color: '#0066b3', logo: 'assets/web/super.webp?v=2' },
     { name: 'RAJ LEGENDS XI', color: '#7c3aed', logo: GROUP_LOGO },
     { name: 'RAJ LEGENDS ELITE XI', color: '#0f172a', logo: GROUP_LOGO }
   ];
-  const defaultPlayers = () => Array.from({ length: 11 }, (_, i) => 'Player ' + (i + 1));
+  /* 16 per team: 1-11 play (green), 12th (orange), 13-16 bench (red) */
+  const SQUAD = 16, XI = 11;
+  const ROLES = ['Batsman', 'Bowler', 'All Rounder', 'Wicket Keeper'];
+  const ROLE_HI = { Batsman: 'Batsman', Bowler: 'Bowler', 'All Rounder': 'All Rounder', 'Wicket Keeper': 'Wicket Keeper' };
+  const defaultPlayers = () => Array.from({ length: SQUAD }, (_, i) => 'Player ' + (i + 1));
+  const defaultMeta = () => Array.from({ length: SQUAD }, () => ({ role: 'Batsman', post: '', sub: false }));
+  const zone = s => (s < XI ? 'g' : s === XI ? 'o' : 'r');
 
   function read(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; }
@@ -34,7 +40,10 @@
     const s = savedTeams[i] || {};
     /* an uploaded logo is stored as a data: URL */
     const uploaded = typeof s.img === 'string' && s.img.startsWith('data:') ? s.img : null;
-    return { name: s.name || d.name, color: d.color, img: uploaded || d.logo, players: s.players?.length ? s.players : defaultPlayers() };
+    /* data saved before the 16-player squad had only 11 names */
+    const players = defaultPlayers().map((fallback, x) => (s.players && s.players[x]) || fallback);
+    const meta = defaultMeta().map((fallback, x) => ({ ...fallback, ...((s.meta && s.meta[x]) || {}) }));
+    return { name: s.name || d.name, color: d.color, img: uploaded || d.logo, players, meta };
   });
   let config = read('rplConfig', { season: 'RPL-7', year: String(new Date().getFullYear()) });
   let prefs = { autoBowler: true, autoBatter: true, ...read('rplPrefs', {}) };
@@ -51,6 +60,19 @@
   } else match = null;
 
   const teamName = i => teams[i]?.name || 'Team';
+
+  /* the eleven who play, with their roles and marks */
+  const eleven = t => teams[t].players.slice(0, XI).map((name, x) => ({ name, ...teams[t].meta[x] }));
+
+  /* small badges: C, VC, WK and SUB (came in by swipe) */
+  const tags = p => [
+    p.post === 'C' ? '<span class="tag c">C</span>' : '',
+    p.post === 'VC' ? '<span class="tag vc">VC</span>' : '',
+    p.role === 'Wicket Keeper' ? '<span class="tag wk">WK</span>' : '',
+    p.sub ? '<span class="tag sub">SUB</span>' : ''
+  ].join('');
+  /* same marks as plain text, for drop-downs */
+  const plain = p => p.name + (p.post === 'C' ? ' (C)' : p.post === 'VC' ? ' (VC)' : '') + (p.role === 'Wicket Keeper' ? ' †' : '') + (p.sub ? ' [SUB]' : '');
 
   function save() {
     write('rplState', match);
@@ -130,8 +152,8 @@
     match = {
       id: 'm' + Date.now(), teamA: a, teamB: b, overs, note: $('note').value.trim(), innings: 0, complete: false, history: [],
       data: [
-        R.emptyInnings(first, second, teams[first].players, teams[second].players),
-        R.emptyInnings(second, first, teams[second].players, teams[first].players)
+        R.emptyInnings(first, second, eleven(first), eleven(second)),
+        R.emptyInnings(second, first, eleven(second), eleven(first))
       ]
     };
     save();
@@ -228,7 +250,7 @@
       const p = i.bats[x], onStrike = x === i.striker;
       return `
       <div class="player ${onStrike ? 'striker' : ''}">
-        <div class="player-head"><h4><button class="name-btn" data-change="${onStrike ? 'striker' : 'non'}" title="Batsman बदलें">${esc(p.name)} ✎</button></h4><span>${onStrike ? '🏏 STRIKE पर' : 'दूसरे छोर पर'}</span></div>
+        <div class="player-head"><h4><button class="name-btn" data-change="${onStrike ? 'striker' : 'non'}" title="Batsman बदलें">${esc(p.name)} ✎</button>${tags(p)}</h4><span>${onStrike ? '🏏 STRIKE पर' : 'दूसरे छोर पर'}</span></div>
         <div class="figures">${figure('Runs', p.r)}${figure('Balls', p.b)}${figure('चौके', p[4])}${figure('छक्के', p[6])}${figure('Strike Rate', R.strikeRate(p))}</div>
       </div>`;
     };
@@ -247,7 +269,7 @@
       <div class="zone bowl-zone">
         <h3>🎯 BOWLING — ${esc(teamName(i.bowl))}</h3>
         <div class="player">
-          <div class="player-head"><h4><button class="name-btn" data-act="change-bowler" title="Bowler बदलें">${esc(bo.name)} ✎</button></h4></div>
+          <div class="player-head"><h4><button class="name-btn" data-act="change-bowler" title="Bowler बदलें">${esc(bo.name)} ✎</button>${tags(bo)}</h4>${bo.role ? `<span>${esc(bo.role)}</span>` : ''}</div>
           <div class="figures">${figure('Overs', R.oversText(bo.b))}${figure('Runs दिए', bo.r)}${figure('Wickets', bo.w)}${figure('Economy', R.economy(bo))}${figure('Wd / Nb', bo.wd + ' / ' + bo.nb)}</div>
         </div>
       </div>`;
@@ -321,7 +343,7 @@
     return `<div class="table-wrap"><table>
       <thead><tr><th>Batsman</th><th>R</th><th>B</th><th>0s</th><th>1s</th><th>2s</th><th>3s</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
       <tbody>${batted.map(({ p, x }) => `<tr class="${!p.out && !i.done && (x === i.striker || x === i.non) ? 'on' : ''}">
-        <td class="who"><b>${esc(p.name)}${!p.out && !i.done && x === i.striker ? ' *' : ''}</b><small>${p.out ? esc(p.how) : 'not out'}</small></td>
+        <td class="who"><b>${esc(p.name)}${!p.out && !i.done && x === i.striker ? ' *' : ''}${tags(p)}</b><small>${p.out ? esc(p.how) : 'not out'}</small></td>
         <td class="runs">${p.r}</td><td>${p.b}</td><td>${p.dot}</td><td>${p[1]}</td><td>${p[2]}</td><td>${p[3]}</td><td>${p[4]}</td><td>${p[6]}</td><td>${R.strikeRate(p)}</td></tr>`).join('') || '<tr><td colspan="10">अभी batting शुरू नहीं हुई</td></tr>'}
       </tbody></table></div>
       <p class="line"><b>Extras ${i.extras}</b> (Wd ${ex.wd}, Nb ${ex.nb}, B ${ex.b}, Lb ${ex.lb})</p>
@@ -334,7 +356,7 @@
     const used = i.bowls.filter(p => p.b || p.r || p.w || p.wd || p.nb);
     return `<div class="table-wrap"><table>
       <thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>0s</th><th>Wd</th><th>Nb</th><th>Eco</th><th>Avg</th></tr></thead>
-      <tbody>${used.map(p => `<tr><td class="who"><b>${esc(p.name)}</b></td><td>${R.oversText(p.b)}</td><td>${p.m}</td><td>${p.r}</td><td class="runs">${p.w}</td><td>${p.dot}</td><td>${p.wd}</td><td>${p.nb}</td><td>${R.economy(p)}</td><td>${p.w ? (p.r / p.w).toFixed(2) : '-'}</td></tr>`).join('') || '<tr><td colspan="10">अभी bowling शुरू नहीं हुई</td></tr>'}
+      <tbody>${used.map(p => `<tr><td class="who"><b>${esc(p.name)}${tags(p)}</b></td><td>${R.oversText(p.b)}</td><td>${p.m}</td><td>${p.r}</td><td class="runs">${p.w}</td><td>${p.dot}</td><td>${p.wd}</td><td>${p.nb}</td><td>${R.economy(p)}</td><td>${p.w ? (p.r / p.w).toFixed(2) : '-'}</td></tr>`).join('') || '<tr><td colspan="10">अभी bowling शुरू नहीं हुई</td></tr>'}
       </tbody></table></div>`;
   }
 
@@ -449,14 +471,95 @@
   }
 
   /* ---------- teams ---------- */
+  /* the slot being swiped: {t: team, s: slot} */
+  let swapPick = null;
+  const HEADINGS = { 0: '🟢 Playing XI (1–11)', 11: '🟠 12th Player', 12: '🔴 Bench (13–16)' };
+
+  function slotRow(t, i, s) {
+    const m = teams[i].meta[s];
+    const picked = swapPick && swapPick.t === i && swapPick.s === s;
+    return `${HEADINGS[s] ? `<h4 class="roster-head z-${zone(s)}">${HEADINGS[s]}</h4>` : ''}
+      <div class="slot-row z-${zone(s)} ${picked ? 'picked' : ''}">
+        <span class="slot-no">${s + 1}</span>
+        <input class="slot-name" id="pn${i}_${s}" value="${esc(t.players[s])}" aria-label="Player ${s + 1} ka naam">
+        <select id="pr${i}_${s}" aria-label="Role">${ROLES.map(r => `<option value="${r}" ${m.role === r ? 'selected' : ''}>${ROLE_HI[r]}</option>`).join('')}</select>
+        <select id="pp${i}_${s}" class="post" data-post="${i}" aria-label="Captain / Vice Captain">
+          <option value="">— Post —</option><option value="C" ${m.post === 'C' ? 'selected' : ''}>Captain</option><option value="VC" ${m.post === 'VC' ? 'selected' : ''}>Vice Captain</option>
+        </select>
+        <button type="button" class="swap-btn" data-swap="${i}:${s}">${picked ? '✕ Cancel' : '⇄ Swipe'}</button>
+        ${m.sub ? '<span class="sub-note">SUB • swipe se aaya</span>' : ''}
+      </div>`;
+  }
+
   function renderTeamEditor() {
     $('teamEditor').innerHTML = teams.map((t, i) => `
       <div class="card glass team-card" style="--team:${t.color}">
         <div class="team-card-head">${logo(i, 'mid-logo')}<b>${esc(t.name)}</b></div>
         <label>Team का नाम<input id="tn${i}" value="${esc(t.name)}"></label>
-        <label>11 Players<textarea id="tp${i}" rows="11">${esc(t.players.join('\n'))}</textarea></label>
+        ${swapPick && swapPick.t === i ? `<p class="swap-hint">Player ${swapPick.s + 1} chuna hai. Ab ${swapPick.s < XI ? 'neeche 🟠 / 🔴 me se jis player ko laana hai uska' : 'upar 🟢 Playing XI me se jis player ki jagah laani hai uska'} <b>Swipe</b> dabayein.</p>` : ''}
+        <div class="roster">${t.players.map((_, s) => slotRow(t, i, s)).join('')}</div>
         <label>Logo बदलें<input id="tl${i}" type="file" accept="image/*"></label>
       </div>`).join('');
+  }
+
+  /* what is typed in the boxes goes into `teams` (kept in memory until saved) */
+  function collectEditor() {
+    teams.forEach((t, i) => {
+      const box = $('tn' + i);
+      if (!box) return;
+      t.name = box.value.trim() || t.name;
+      for (let s = 0; s < SQUAD; s++) {
+        t.players[s] = $(`pn${i}_${s}`).value.trim() || 'Player ' + (s + 1);
+        t.meta[s].role = $(`pr${i}_${s}`).value;
+        t.meta[s].post = $(`pp${i}_${s}`).value;
+      }
+    });
+  }
+
+  /* One captain and one vice captain per team. */
+  function onePost(select) {
+    if (!select.value) return;
+    const i = select.dataset.post;
+    document.querySelectorAll(`select.post[data-post="${i}"]`).forEach(o => { if (o !== select && o.value === select.value) o.value = ''; });
+  }
+
+  function swipe(i, s) {
+    collectEditor();
+    if (!swapPick || swapPick.t !== i) swapPick = { t: i, s };
+    else if (swapPick.s === s) swapPick = null;
+    else if ((swapPick.s < XI) === (s < XI)) swapPick = { t: i, s }; /* same group: pick this one instead */
+    else {
+      const [inn, out] = swapPick.s < XI ? [s, swapPick.s] : [swapPick.s, s]; /* inn: bench slot, out: playing slot */
+      const T = teams[i];
+      [T.players[inn], T.players[out]] = [T.players[out], T.players[inn]];
+      [T.meta[inn], T.meta[out]] = [T.meta[out], T.meta[inn]];
+      T.meta[out].sub = true;   /* now playing, came from the bench */
+      T.meta[inn].sub = false;  /* now on the bench */
+      toast(`${T.players[out]} ab Playing XI me, ${T.players[inn]} bench par`);
+      swapPick = null;
+      applyRosterToMatch();
+      write('rplTeams', teams);
+    }
+    renderTeamEditor();
+  }
+
+  /* A running match takes the new names only for players who have not batted or bowled yet. */
+  function applyRosterToMatch() {
+    if (!match || match.complete) return;
+    match.data.forEach(inn => {
+      inn.bats.forEach((p, x) => {
+        const played = p.order || p.b || p.r || p.out;
+        if (!played) p.name = teams[inn.bat].players[x];
+        Object.assign(p, { role: teams[inn.bat].meta[x].role, post: teams[inn.bat].meta[x].post, sub: teams[inn.bat].meta[x].sub });
+      });
+      inn.bowls.forEach((p, x) => {
+        const played = p.b || p.r || p.w || p.wd || p.nb;
+        if (!played) p.name = teams[inn.bowl].players[x];
+        Object.assign(p, { role: teams[inn.bowl].meta[x].role, post: teams[inn.bowl].meta[x].post, sub: teams[inn.bowl].meta[x].sub });
+      });
+    });
+    match.history = [];
+    save();
   }
 
   function shrinkImage(file) {
@@ -478,12 +581,8 @@
   }
 
   async function saveTeams() {
+    collectEditor();
     for (let i = 0; i < teams.length; i++) {
-      const name = $('tn' + i).value.trim();
-      const list = $('tp' + i).value.split(/\r?\n/).map(x => x.trim()).slice(0, 11);
-      while (list.length < 11) list.push('');
-      teams[i].name = name || teams[i].name;
-      teams[i].players = list.map((p, x) => p || 'Player ' + (x + 1));
       const file = $('tl' + i).files[0];
       if (file) {
         try { teams[i].img = await shrinkImage(file); }
@@ -491,14 +590,8 @@
       }
     }
     if (!write('rplTeams', teams)) return;
-    if (match && !match.complete) {
-      match.data.forEach(inn => {
-        inn.bats.forEach((p, x) => { p.name = teams[inn.bat].players[x]; });
-        inn.bowls.forEach((p, x) => { p.name = teams[inn.bowl].players[x]; });
-      });
-      match.history = [];
-      save();
-    }
+    swapPick = null;
+    applyRosterToMatch();
     renderTeamEditor();
     toast('✔ Teams save हो गईं');
   }
@@ -510,7 +603,7 @@
   const closeSheet = () => { manualSheet = null; renderSheet(); };
 
   function playerOptions(list, indexes, selected) {
-    return indexes.map(x => `<option value="${x}" ${x === selected ? 'selected' : ''}>${esc(list[x].name)}</option>`).join('');
+    return indexes.map(x => `<option value="${x}" ${x === selected ? 'selected' : ''}>${esc(plain(list[x]))}</option>`).join('');
   }
 
   function bowlerList(i, selected) {
@@ -519,7 +612,7 @@
     return `<div class="pick-list">${order.map(x => {
       const p = i.bowls[x];
       const figures = p.b || p.r ? `${R.oversText(p.b)} ov • ${p.r} run • ${p.w} wkt` : 'अभी bowling नहीं की';
-      return `<button class="pick ${x === selected ? 'selected' : ''}" data-bowler="${x}" ${x === blocked ? 'disabled' : ''}><b>${esc(p.name)}</b><small>${x === blocked ? 'पिछला over डाला' : figures}</small></button>`;
+      return `<button class="pick ${x === selected ? 'selected' : ''}" data-bowler="${x}" ${x === blocked ? 'disabled' : ''}><b>${esc(plain(p))}</b><small>${x === blocked ? 'पिछला over डाला' : figures}</small></button>`;
     }).join('')}</div>`;
   }
 
@@ -542,7 +635,7 @@
       return { key: 'bat' + i.w, html: `
         <h2>नया Batsman चुनें</h2>
         <p class="muted">${esc(i.events[0] || '')}</p>
-        <div class="pick-list">${waiting.map(x => `<button class="pick" data-newbat="${x}"><b>${esc(i.bats[x].name)}</b></button>`).join('')}</div>
+        <div class="pick-list">${waiting.map(x => `<button class="pick" data-newbat="${x}"><b>${esc(plain(i.bats[x]))}</b></button>`).join('')}</div>
         <button class="btn" data-act="undo">↶ गलती हुई? Undo</button>` };
     }
     if (i.askBowler) {
@@ -561,7 +654,7 @@
       return { key: 'm', close: true, html: `
         <h2>${esc(i.bats[i[end]].name)} की जगह कौन?</h2>
         <p class="muted">गलत नाम चुना गया हो या batsman retire हुआ हो।</p>
-        <div class="pick-list">${R.yetToBat(i).map(x => `<button class="pick" data-replace="${x}"><b>${esc(i.bats[x].name)}</b></button>`).join('')}</div>` };
+        <div class="pick-list">${R.yetToBat(i).map(x => `<button class="pick" data-replace="${x}"><b>${esc(plain(i.bats[x]))}</b></button>`).join('')}</div>` };
     }
     if (manualSheet.type === 'extra') {
       const t = manualSheet.extra;
@@ -695,10 +788,10 @@
         add('blank');
         add('team', [`INNINGS ${n + 1} • ${teamName(i.bat)}`, '', '', '', '', `${i.r}/${i.w}`, `${R.oversText(i.balls)} ov`], teams[i.bat].color);
         add('bat', ['🏏 Batsman', 'Runs', 'Balls', '4s', '6s', 'Strike Rate', 'Status']);
-        i.bats.filter(p => p.order).sort((a, b) => a.order - b.order).forEach(p => add('row', [p.name, p.r, p.b, p[4], p[6], R.strikeRate(p), p.out ? p.how : 'not out']));
+        i.bats.filter(p => p.order).sort((a, b) => a.order - b.order).forEach(p => add('row', [plain(p), p.r, p.b, p[4], p[6], R.strikeRate(p), p.out ? p.how : 'not out']));
         add('total', [`Total (Extras ${i.extras})`, i.r, i.balls, '', '', 'RR ' + R.runRate(i), `${i.w} wickets`]);
         add('bowl', ['🎯 Bowler', 'Overs', 'Runs', 'Wickets', 'Wide', 'No Ball', 'Economy']);
-        i.bowls.filter(p => p.b || p.r).forEach(p => add('row', [p.name, R.oversText(p.b), p.r, p.w, p.wd, p.nb, R.economy(p)]));
+        i.bowls.filter(p => p.b || p.r).forEach(p => add('row', [plain(p), R.oversText(p.b), p.r, p.w, p.wd, p.nb, R.economy(p)]));
       });
     }
     if (series.length) {
@@ -781,7 +874,8 @@
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     const d = b.dataset;
-    if (d.tab) { dismissed = ''; manualSheet = null; showTab(d.tab); }
+    if (d.tab) { dismissed = ''; manualSheet = null; swapPick = null; showTab(d.tab); }
+    else if (d.swap) { const [ti, si] = d.swap.split(':').map(Number); swipe(ti, si); }
     else if (d.act) actions[d.act]?.();
     else if (d.run !== undefined) apply(R.delivery(match, 'run', +d.run, opts()));
     else if (d.over !== undefined) { overFilter = +d.over; renderTimeline(R.cur(match)); }
@@ -809,6 +903,7 @@
     if (e.target.id === 'teamA' || e.target.id === 'teamB') fillBatFirst();
     if (e.target.id === 'autoBowler' || e.target.id === 'autoBatter') { prefs[e.target.id] = e.target.checked; write('rplPrefs', prefs); }
     if (e.target.id === 'fielder' && manualSheet) manualSheet.fielder = e.target.value;
+    if (e.target.matches && e.target.matches('select.post')) onePost(e.target);
   });
 
   showTab(match ? 'score' : 'setup');

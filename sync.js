@@ -69,10 +69,64 @@
     if (!link) status('Abhi connected nahi hai', '');
   }
 
-  function showConflict() {
+  /* How far a match has got: a finished match beats any unfinished one, then the number of balls. */
+  const progress = s => (s.complete ? 1e6 : 0) + (s.data || []).reduce((t, i) => t + (i.balls || 0), 0);
+  const stamp = s => Number(String(s.id || '').slice(1)) || 0;
+
+  /* Chooses the live match: the same match -> the one that is further on; different matches -> the newer one. */
+  function pickMatch(a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    if (a.id && a.id === b.id) return progress(a) >= progress(b) ? a : b;
+    return stamp(a) >= stamp(b) ? a : b;
+  }
+
+  /* Every finished match from both sides is kept (a match is the same match if its id matches). */
+  function mergeSeries(remote, local) {
+    const seen = new Set(), out = [];
+    [...(remote || []), ...(local || [])].forEach(m => {
+      const key = m.id || m.date + '|' + m.teams;
+      if (!seen.has(key)) { seen.add(key); out.push(m); }
+    });
+    return out;
+  }
+
+  function merged(local, remote) {
+    return {
+      rplTeams: local.rplTeams || remote.rplTeams || null,
+      rplConfig: local.rplConfig || remote.rplConfig || null,
+      rplSeries: mergeSeries(remote.rplSeries, local.rplSeries),
+      rplState: pickMatch(local.rplState, remote.rplState) || null
+    };
+  }
+
+  /* Both this device and the sheet changed: combine them, keep a copy of each, and send the result. */
+  async function showConflict() {
     conflict = true;
     draw();
-    status('Sheet me kisi dusre phone ka naya data hai. Neeche chunein kaunsa rakhna hai.', 'bad');
+    status('Dono jagah ka data mil raha hai (merge)…', '');
+    try {
+      const remote = await call({ action: 'load' });
+      if (!remote.ok) throw new Error(remote.error);
+      if (!remote.data) { conflict = false; link.rev = remote.rev; link.dirty = true; return push(true); }
+      const local = localData();
+      if (window.rplSnapshotData) {
+        await window.rplSnapshotData('Merge se pehle (is phone ka)', local).catch(() => {});
+        await window.rplSnapshotData('Merge se pehle (Sheet ka)', remote.data).catch(() => {});
+      }
+      const result = merged(local, remote.data);
+      DATA_KEYS.forEach(k => localStorage.setItem(k, JSON.stringify(result[k])));
+      link.rev = remote.rev;
+      link.dirty = true;
+      conflict = false;
+      keep();
+      await push(true);
+      if (!link.dirty) location.reload(); /* reopen with the merged data */
+    } catch (e) {
+      conflict = true;
+      draw();
+      status('Merge nahi ho paya (internet?). Data phone me safe hai. Neeche se khud chunein.', 'bad');
+    }
   }
 
   async function push(force) {
@@ -90,7 +144,7 @@
         keep();
         draw();
         status('Sheet me save ho gaya • ' + new Date().toLocaleTimeString(), 'ok');
-      } else if (out.error === 'conflict') showConflict();
+      } else if (out.error === 'conflict') { busy = false; return showConflict(); }
       else status(MESSAGES[out.error] || 'Sheet me save nahi hua', 'bad');
     } catch (e) {
       status('Internet / Sheet nahi mil raha. Data phone me safe hai, net aate hi bhej diya jayega.', 'bad');
@@ -139,6 +193,7 @@
         /* an empty phone simply takes the sheet's data; otherwise the owner decides */
         if (!hasMatches(localData())) return applyRemote(remote);
         keep();
+        link.dirty = true;
         return showConflict();
       }
       link.dirty = true;

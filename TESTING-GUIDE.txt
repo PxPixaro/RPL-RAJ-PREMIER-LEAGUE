@@ -1,0 +1,76 @@
+RPL Scoreboard - Testing Guide (dusre laptop par)
+
+Pehle ye samajh lein:
+- Score hamesha laptop/phone ke andar save hota hai. Internet ho ya na ho, scoring rukti nahi.
+- Internet ho aur Google Sheet connected ho to wahan bhi peeche-peeche save hota hai.
+- Dono jagah alag data ho jaye to site dono ko apne aap MERGE kar leti hai (koi match nahi hatta).
+- Site ko GitHub ke link se kholein (https://pxpixaro.github.io/RPL-RAJ-PREMIER-LEAGUE/).
+  Folder se index.html double-click karke offline mode nahi chalega.
+- Chrome ya Edge normal window me test karein. Incognito/Private window me mat karein.
+
+==========================================================
+TEST 1: Internet ke saath (Sheet ke bina)
+==========================================================
+1. Dusre laptop par link kholein. Page ek-do baar refresh karein (F5).
+2. "Naya Match" page par neeche "Phone me Auto Backup" card dekhein.
+   Likha hona chahiye: "Auto-save chalu ✓ • Internet: hai • Offline khulne ke liye taiyar ✓"
+3. Teams page par kisi team me player ka naam badlein, role chunein, Captain chunein, Save karein.
+4. "Swipe" test: 1-11 me se kisi player ka "Swipe" dabayein, phir bench (12-16) me se kisi ka "Swipe" dabayein.
+   Dono jagah badal jani chahiye aur andar aaye player ke aage "SUB" likha hona chahiye.
+5. 5 over ka match shuru karein aur kuch ball khelein. Wide dabayein aur "+" se run badhayein.
+   Page refresh karein: score wahin hona chahiye.
+
+==========================================================
+TEST 2: Bina internet ke
+==========================================================
+(Test 1 ke baad, usi laptop par, usi browser me)
+1. Internet band karein (WiFi off karein ya Chrome me F12 > Network > "Offline").
+2. Page refresh karein (F5). Site khulni chahiye aur match wahin dikhna chahiye.
+3. Kuch ball aur khelein (1, 4, 6, wicket, over badalna). Sab chalna chahiye.
+4. "Naya Match" page par Phone me Auto Backup card me likha dikhega: "Internet: nahi (data phone me save ho raha hai)".
+5. Browser ka tab band karke dobara kholein (link se). Score wahin milna chahiye.
+6. Internet wapas chalu karein. Kuch nahi karna hai, sab normal chalta rahega.
+
+Dhyan: site pehli baar internet se kholni zaroori hai. Kabhi bhi naye laptop par pehle ek baar internet ke saath khol lein.
+
+==========================================================
+TEST 3: Purane session par wapas jana (Restore)
+==========================================================
+1. Match me 2-3 over khelein.
+2. "Naya Match" page > "Phone me Auto Backup" > "Purane sessions" list dekhein
+   (har over aur wicket par ek entry banti hai).
+3. Kisi purani entry par "Restore" dabayein. Score us waqt par wapas aa jana chahiye.
+4. "Backup file download" dabayein. File ban jaegi (.json).
+5. Match me kuch ball aur khelein, phir "File se restore" se wahi file chunein. Score file wale waqt par wapas aa jana chahiye.
+6. Ye file WhatsApp se kisi aur laptop ko bhej kar wahan bhi restore kar sakte hain.
+
+==========================================================
+TEST 4: Google Sheet ke saath (Setup ek baar karna hai: GOOGLE-SHEET-SETUP.txt)
+==========================================================
+1. Laptop 1 par Sheet connect karein (link + password). Status me "Sheet me save ho gaya" aana chahiye.
+2. Kuch ball khelein. 3-5 second baad Google Sheet kholein: "Scorecard" tab me score rang-birange table me dikhna chahiye.
+3. Laptop 2 par link kholein, wahi Sheet link aur password daal kar Connect karein.
+   Match wahin se aa jana chahiye jahan Laptop 1 par tha.
+
+==========================================================
+TEST 5: Dono ka merge (internet + local)
+==========================================================
+1. Laptop 1 aur Laptop 2 dono par Sheet connect rakhein.
+2. Dono laptop ka internet band karein.
+3. Laptop 1 par ek chhota match (1 over) poora karein. Laptop 2 par alag chhota match poora karein.
+4. Pehle Laptop 1 ka internet chalu karein, 10 second ruk jayein ("Sheet me save ho gaya" aayega).
+5. Ab Laptop 2 ka internet chalu karein. Kuch second me page apne aap reload hoga.
+6. Series page par dono matches dikhne chahiye (aur pehle ke bhi). Laptop 1 ko refresh karein, wahan bhi teeno dikhenge.
+7. Agar kuch galat lage: "Naya Match" > Phone me Auto Backup > "Merge se pehle" wale session par Restore dabayein.
+
+Merge ka niyam:
+- Poore ho chuke matches dono taraf ke sab rakhe jate hain.
+- Jo match abhi chal raha hai usme jo zyada aage hai (zyada ball) wo rakha jata hai.
+- Merge se pehle dono taraf ki copy "Purane sessions" me save ho jati hai.
+
+==========================================================
+Agar kuch kaam na kare
+==========================================================
+- Offline me site na khule: pehle internet se ek baar kholein aur 2 baar refresh karein.
+- Sheet me save nahi ho raha: Sheet card ka status padhein (password galat / internet nahi).
+- Kuch gadbad ho to "Backup file download" se pehle file bana lein, phir hume screenshot bhejein.
