@@ -579,7 +579,7 @@
 
   function renderResult() {
     if (!match) { $('resultBox').innerHTML = noMatchHtml; return; }
-    $('resultBox').innerHTML = resultBanner() + '<div class="savebar glass"><button class="btn primary big" data-act="result-pdf">⬇ पूरा Result PDF Download करें</button></div>';
+    $('resultBox').innerHTML = resultBanner() + '<div class="savebar glass"><button class="btn primary big" data-act="result-pdf">⬇ पूरा Result PDF Download करें</button><div class="field-row"><button class="btn big" data-act="first-pdf">⬇ 1st Innings PDF</button>' + (match.innings === 1 ? '<button class="btn big" data-act="second-pdf">⬇ 2nd Innings PDF</button>' : '') + '</div></div>';
   }
 
   /* Winner, runners-up, best batsman, best bowler and man of the series. */
@@ -1028,11 +1028,61 @@
       <div class="pdf-winner">${match.complete ? '🏆 ' : ''}${esc(R.resultText(match, teamName))}</div>
       ${match.toss ? `<p class="toss-line">🪙 ${esc(tossText(match.toss))}</p>` : ''}
       ${inningsOrder()}
+      ${pdfNumbers(match.innings === 1 ? [0, 1] : [0])}
       ${pom ? `<div class="pdf-mom"><small>⭐ ${match.complete ? 'MAN OF THE MATCH' : 'अब तक सबसे अच्छा खेल'} ⭐</small><b>${esc(pom.name)}</b><span>${esc(pom.team)} • ${esc(R.performanceText(pom))}</span></div>` : ''}
       ${stars(a, 0)}${stars(b, 1)}`;
   }
 
-  /* One innings: score band, key numbers, batting, bowling, over by over. */
+  const WICKET_TYPES = ['Bowled', 'Caught', 'LBW', 'Run Out', 'Stumped', 'Hit Wicket'];
+  const outList = i => i.fow.map(f => ({ f, p: outBatter(i, f) }));
+
+  /* Every number of the innings side by side. */
+  function pdfNumbers(list) {
+    const innings = list.map(n => match.data[n]);
+    const sum = (arr, key) => arr.reduce((t, p) => t + (p[key] || 0), 0);
+    const count = (i, type) => outList(i).filter(o => o.p && R.dismissal(o.p.how).type === type).length;
+    const rows = [
+      ['Score', i => `<b>${i.r}/${i.w}</b>`],
+      ['Overs', i => `${R.oversText(i.balls)} / ${match.overs}`],
+      ['Run Rate', i => R.runRate(i)],
+      ['चौके (4)', i => `${sum(i.bats, 4)} = ${sum(i.bats, 4) * 4} run`],
+      ['छक्के (6)', i => `${sum(i.bats, 6)} = ${sum(i.bats, 6) * 6} run`],
+      ['Dot balls', i => sum(i.bowls, 'dot')],
+      ['Wide', i => `${sum(i.bowls, 'wd')} बार • ${i.ex.wd} run`],
+      ['No Ball', i => `${sum(i.bowls, 'nb')} बार • ${i.ex.nb} run`],
+      ['Bye / Leg Bye', i => `${i.ex.b} / ${i.ex.lb}`],
+      ['Total Extras', i => `<b>${i.extras}</b>`],
+      ...WICKET_TYPES.map(type => ['Wicket: ' + type, i => count(i, type)])
+    ];
+    return `<div class="pdf-box bat pdf-numbers"><h3>📊 MATCH SUMMARY</h3><table>
+      <thead><tr><th>Detail</th>${innings.map(i => `<th>${esc(teamName(i.bat))}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(([label, value]) => `<tr><td class="who">${label}</td>${innings.map(i => `<td>${value(i)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+
+  /* who got out, how, to which bowler, and what the team had then */
+  function pdfWickets(i) {
+    if (!i.fow.length) return '<div class="pdf-box bowl"><h3>☝ WICKETS</h3><p class="line">कोई wicket नहीं गिरा</p></div>';
+    let before = 0;
+    return `<div class="pdf-box bowl"><h3>☝ WICKETS की पूरी detail</h3><table>
+      <thead><tr><th>#</th><th>Batsman</th><th>Run (Ball)</th><th>कैसे out</th><th>Bowler</th><th>Fielder</th><th>Team score</th><th>Over</th><th>Partnership</th></tr></thead>
+      <tbody>${outList(i).map(({ f, p }) => {
+        const d = R.dismissal(p && p.how), partnership = f.r - before;
+        before = f.r;
+        return `<tr><td>${f.w}</td><td class="who"><b>${esc(f.name)}</b></td><td>${p ? `${p.r} (${p.b})` : '-'}</td><td><b>${d.type}</b></td><td>${esc(d.bowler || '-')}</td><td>${esc(d.fielder || '-')}</td><td>${f.r}/${f.w}</td><td>${f.over}</td><td>${partnership}</td></tr>`;
+      }).join('')}</tbody></table></div>`;
+  }
+
+  function pdfBallByBall(i) {
+    const oldest = i.events.slice().reverse();
+    const overs = [...new Set(oldest.map(R.eventOver).filter(Boolean))];
+    if (!overs.length) return '';
+    return `<h3 class="pdf-title">Ball by Ball</h3><div class="pdf-commentary">${overs.map(n => `<div class="pdf-bbb"><h4>Over ${n}</h4>${oldest.filter(e => R.eventOver(e) === n).map(e => {
+      const ball = R.eventBall(e);
+      return `<p class="${e.includes('WICKET') ? 'out' : ''}"><b>${ball.no}</b>${esc(ball.text)}</p>`;
+    }).join('')}</div>`).join('')}</div>`;
+  }
+
+  /* One innings: score band, key numbers, batting, bowling, wickets, over by over, ball by ball. */
   function pdfInnings(n) {
     const i = match.data[n];
     const sum = key => i.bats.reduce((t, p) => t + p[key], 0);
@@ -1048,8 +1098,10 @@
         ${bestOf(i)}
         <div class="pdf-box bat"><h3>🏏 BATTING — ${esc(teamName(i.bat))}</h3>${battingTable(i, true)}</div>
         <div class="pdf-box bowl"><h3>🎯 BOWLING — ${esc(teamName(i.bowl))}</h3>${bowlingTable(i, true)}</div>
+        ${pdfWickets(i)}
         ${i.overLog.length ? `<h3 class="pdf-title">Over by Over</h3><div class="pdf-overs">${i.overLog.map(o => `
           <div class="pdf-over"><p><b>Over ${o.no} • ${esc(i.bowls[o.bowler].name)}</b><span>${R.plural(o.runs, 'run')}${overBadges(o)}</span></p><div>${balls(o.balls)}</div></div>`).join('')}</div>` : ''}
+        ${pdfBallByBall(i)}
       </section>`;
   }
 
@@ -1082,7 +1134,10 @@
 
   function inningsPdf(n) {
     if (!match) return;
-    printPdf(pdfHead(`Innings ${n + 1} Summary`) + pdfInnings(n), `RPL Innings ${n + 1} - ${teamName(match.data[n].bat)}`);
+    const i = match.data[n];
+    const target = n === 0 ? (i.done ? `${teamName(i.bowl)} को जीत के लिए ${i.r + 1} run चाहिए` : '') : `Target था ${R.target(match)} • ${R.resultText(match, teamName)}`;
+    const top = `${match.toss ? `<p class="toss-line">🪙 ${esc(tossText(match.toss))}</p>` : ''}${target ? `<div class="pdf-winner">${esc(target)}</div>` : ''}${pdfNumbers([n])}`;
+    printPdf(pdfHead(`Innings ${n + 1} Summary`) + `<div class="pdf-top">${top}</div>` + pdfInnings(n), `RPL Innings ${n + 1} - ${teamName(i.bat)}`);
   }
   function resultPdf() {
     if (!match) return;
@@ -1212,6 +1267,7 @@
     'innings-pdf'() { if (match) inningsPdf(match.innings); },
     'result-pdf': resultPdf,
     'first-pdf': () => inningsPdf(0),
+    'second-pdf': () => inningsPdf(1),
     async 'clear-series'() {
       if (series.length && !(await askPassword('Poore ho chuke matches mitane ke liye password daalein.'))) return;
       if (!confirm('Series का सारा record मिट जाएगा। पक्का?')) return;

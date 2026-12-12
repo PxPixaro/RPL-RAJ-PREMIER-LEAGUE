@@ -483,6 +483,23 @@
     return m.data.some((inn, k) => inn.done && JSON.stringify(inn) !== JSON.stringify(s.data[k]));
   }
 
+  /* Reads "c Ravi b Amit", "b Amit", "run out (Ravi)" back into its parts. */
+  function dismissal(how) {
+    const text = String(how || '');
+    const at = text.lastIndexOf(' b ');
+    const bowler = at >= 0 ? text.slice(at + 3) : '';
+    let m;
+    if (text.startsWith('run out')) return { type: 'Run Out', bowler: '', fielder: ((m = /\((.*)\)$/.exec(text)) ? m[1] : '') };
+    if (text.startsWith('b ')) return { type: 'Bowled', bowler: text.slice(2), fielder: '' };
+    if (text.startsWith('c & b ')) return { type: 'Caught', bowler: text.slice(6), fielder: text.slice(6) };
+    if (text.startsWith('caught b ')) return { type: 'Caught', bowler, fielder: '' };
+    if (text.startsWith('c ')) return { type: 'Caught', bowler, fielder: text.slice(2, at) };
+    if (text.startsWith('lbw b ')) return { type: 'LBW', bowler, fielder: '' };
+    if (text.startsWith('st ')) return { type: 'Stumped', bowler, fielder: at > 3 ? text.slice(3, at) : '' };
+    if (text.startsWith('hit wicket b ')) return { type: 'Hit Wicket', bowler, fielder: '' };
+    return { type: 'Out', bowler: '', fielder: '' };
+  }
+
   /* ---- series ---- */
   /* Team number that won a finished match; a tie uses the winner picked by the organiser. */
   function matchWinner(entry) {
@@ -574,7 +591,7 @@
 
   const api = {
     eventBall, eventOver,
-    bowlerLimit, someoneCanBowl, oversOf, overStats, matchWinner, seriesStats, MAX_WICKETS, maxWickets, addPlayer, setAbsent, renamePlayer, slotPlayed, undoTouchesLocked, emptyInnings, upgradeInnings, cur, oversText, runRate, strikeRate, economy, target, ballsLeft,
+    dismissal, bowlerLimit, someoneCanBowl, oversOf, overStats, matchWinner, seriesStats, MAX_WICKETS, maxWickets, addPlayer, setAbsent, renamePlayer, slotPlayed, undoTouchesLocked, emptyInnings, upgradeInnings, cur, oversText, runRate, strikeRate, economy, target, ballsLeft,
     undo, canScore, suggestBowler, delivery, wicket, yetToBat, sendBatter, setOpeners, setBowler,
     replaceBatter, manualSwap, changeExtraRuns, endInnings, startSecondInnings, resultText, playerOfMatch,
     performanceText, plural

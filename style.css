@@ -664,5 +664,16 @@ summary { font-weight: 900; cursor: pointer; }
   .pdf .pdf-over .ov-w, .pdf .pdf-over .ov-x { font-size: 9.5px; padding: 0 5px; margin-left: 3px; }
   .pdf .pdf-over .ball { min-width: 19px; height: 19px; padding: 0 3px; font-size: 10.5px; }
   .pdf .pdf-over div { gap: 3px; }
+  .pdf-top { margin-bottom: 14px; }
+  .pdf-mom, .pdf .best, .pdf-numbers, .pdf-versus { break-inside: avoid; }
+  .pdf-numbers { margin-bottom: 16px; }
+  .pdf .pdf-numbers th, .pdf .pdf-numbers td { text-align: center; padding: 3px 8px; }
+  .pdf .pdf-numbers td.who, .pdf .pdf-numbers th:first-child { text-align: left; }
+  .pdf-commentary { columns: 2; column-gap: 14px; }
+  .pdf-bbb { border: 1px solid var(--edge); border-radius: 10px; padding: 5px 9px; margin-bottom: 8px; break-inside: avoid; }
+  .pdf-bbb h4 { margin: 0 0 3px; font-size: 13px; color: var(--blue); }
+  .pdf-bbb p { display: flex; gap: 7px; font-size: 11px; line-height: 1.35; }
+  .pdf-bbb p b { min-width: 16px; text-align: center; }
+  .pdf-bbb p.out { color: var(--red); font-weight: 700; }
   .pdf-foot { text-align: center; font-size: 11px; line-height: 1.2; color: var(--muted); margin-top: 4px; }
 }
