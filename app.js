@@ -12,7 +12,7 @@
     { name: 'RAJ ROYALS XI', color: '#0e8f9c', logo: 'assets/web/royals.webp?v=2' },
     { name: 'RAJ STRIKERS XI', color: '#d99a00', logo: 'assets/web/strikers.webp?v=2' },
     { name: 'RAJ SUPER XI', color: '#0066b3', logo: 'assets/web/super.webp?v=2' },
-    { name: 'RAJ LEGENDS XI', color: '#7c3aed', logo: 'assets/web/legends.webp?v=2' },
+    { name: 'RAJ LEGENDS XI', color: '#7c3aed', logo: 'assets/web/legends.webp?v=3' },
     { name: 'RAJ LEGENDS ELITE XI', color: '#16408f', logo: 'assets/web/elite.webp?v=2' }
   ];
   /* 16 per team: 1-11 play (green), 12th (orange), 13-16 bench (red) */
