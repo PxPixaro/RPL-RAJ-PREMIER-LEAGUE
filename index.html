@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
@@ -91,8 +91,29 @@
         <p class="muted">Backup file WhatsApp se bhej kar kisi bhi dusre phone par bhi restore kar sakte hain.</p>
       </div>
       </div>
-      <div class="card glass poster">
-        <img src="assets/web/poster.webp" alt="RPL-7 Raj Premier League poster" width="760" height="832" loading="lazy" decoding="async">
+      <div class="col">
+        <div class="card glass poster shine">
+          <img src="assets/web/poster.webp" alt="RPL-7 Raj Premier League poster" width="760" height="832" loading="lazy" decoding="async">
+        </div>
+        <!-- decoration: a bat hitting the Raj Group ball -->
+        <div class="pitch" aria-hidden="true">
+          <span class="pitch-title">RAJ PREMIER LEAGUE</span>
+          <svg class="bat" viewBox="0 0 40 120">
+            <rect x="15" y="0" width="10" height="42" rx="4" fill="#f4f6fa"/>
+            <path d="M15 6h10M15 13h10M15 20h10M15 27h10M15 34h10" stroke="#ffc400" stroke-width="2"/>
+            <path d="M12 40h16l5 10v62c0 4-3 7-7 7H14c-4 0-7-3-7-7V50z" fill="#e8c27a" stroke="#a8782f" stroke-width="2"/>
+            <path d="M20 46v68" stroke="#c99a4c" stroke-width="3"/>
+          </svg>
+          <div class="flight"><div class="bounce"><div class="logo-ball"><i></i></div></div></div>
+        </div>
+        <div class="card glass">
+          <h2 id="teamsTitle">RPL-7 Teams</h2>
+          <div id="posterTeams" class="poster-grid"></div>
+        </div>
+        <div class="card glass legends-card">
+          <h2>👑 Legends</h2>
+          <div id="posterLegends" class="poster-grid"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -181,10 +202,10 @@
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="printArea"></div>
 
-<script src="engine.js?v=13"></script>
-<script src="app.js?v=13"></script>
-<script src="sync.js?v=13"></script>
-<script src="backup.js?v=13"></script>
+<script src="engine.js?v=14"></script>
+<script src="app.js?v=14"></script>
+<script src="sync.js?v=14"></script>
+<script src="backup.js?v=14"></script>
 <script>
   /* lets the page open without internet after the first visit */
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {

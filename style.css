@@ -251,6 +251,35 @@ td.who small { color: var(--muted); font-size: 11px; }
 .final-results .btn.danger { margin-top: 14px; }
 .mini-select { margin: 0; padding: 4px 6px; font-size: 13px; min-width: 110px; }
 
+/* ---------- team posters that shine ---------- */
+.poster-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+.team-poster { margin: 0; text-align: center; }
+.team-poster > div { border-radius: 14px; overflow: hidden; position: relative; border: 3px solid var(--team); box-shadow: 0 6px 0 rgba(0, 0, 0, .18), 0 10px 26px color-mix(in srgb, var(--team) 45%, transparent); }
+.team-poster img { display: block; width: 100%; height: auto; aspect-ratio: 1055 / 1491; object-fit: cover; }
+.team-poster figcaption { margin-top: 12px; padding: 6px 8px; border-radius: 10px; background: var(--team); color: #fff; font-weight: 700; font-size: 15px; }
+.poster.shine { position: relative; overflow: hidden; }
+/* a band of light that sweeps across now and then; it only moves, so it stays smooth */
+.team-poster.shine > div::after, .poster.shine::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 45%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .65), transparent); transform: translateX(-160%) skewX(-18deg); animation: shine 4.5s ease-in-out infinite; animation-delay: var(--d, 0s); pointer-events: none; }
+@keyframes shine { 0% { transform: translateX(-160%) skewX(-18deg); } 35%, 100% { transform: translateX(330%) skewX(-18deg); } }
+
+/* ---------- bat and ball ---------- */
+.pitch { position: relative; height: 150px; margin-bottom: 12px; border-radius: 20px; overflow: hidden; background: linear-gradient(#0b1730 0%, #16407a 62%, #1f8a4c 62%, #146c3a 100%); box-shadow: 0 4px 0 rgba(150, 170, 205, .45), 0 14px 30px rgba(20, 45, 90, .18); }
+.pitch-title { position: absolute; top: 10px; left: 0; right: 0; text-align: center; color: #ffc400; font-weight: 700; letter-spacing: 4px; font-size: 14px; }
+.bat { position: absolute; left: 72px; top: 26px; width: 34px; height: 102px; transform-origin: 50% 6%; animation: swing 2.6s infinite; }
+.flight { position: absolute; left: 106px; right: 58px; top: 70px; height: 0; animation: flight 2.6s linear infinite; }
+.bounce { width: 52px; animation: bounce 2.6s infinite; }
+.logo-ball { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 32% 28%, #ff7a70, #c4140c 55%, #6d0703); box-shadow: 0 6px 10px rgba(0, 0, 0, .4); animation: spin 1.3s linear infinite; position: relative; }
+.logo-ball::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 2px dashed rgba(255, 255, 255, .75); }
+.logo-ball i { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; background: #000 url(assets/web/group.webp) 50% 22% / 330% no-repeat; position: relative; }
+/* the ball reaches the bat half way through; the bat swings at the same moment */
+@keyframes flight { 0%, 100% { transform: translateX(100%); } 50% { transform: translateX(0); } }
+@keyframes bounce { 0% { transform: translateY(-26px); } 28% { transform: translateY(22px); } 50% { transform: translateY(0); } 72% { transform: translateY(-48px); } 100% { transform: translateY(-26px); } }
+@keyframes swing { 0%, 30% { transform: rotate(38deg); } 50% { transform: rotate(-22deg); } 60% { transform: rotate(-68deg); } 85%, 100% { transform: rotate(38deg); } }
+@keyframes spin { to { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .bat, .flight, .bounce, .logo-ball, .team-poster.shine > div::after, .poster.shine::after { animation: none; }
+}
+
 /* ---------- phone backup ---------- */
 #backupCard h3 { margin: 14px 0 6px; font-size: 15px; }
 .snaps { max-height: 260px; overflow-y: auto; }

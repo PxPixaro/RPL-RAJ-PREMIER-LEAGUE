@@ -218,6 +218,7 @@
 
   /* ---------- setup ---------- */
   function renderSetup() {
+    renderPosters();
     const options = teams.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
     const a = match ? match.teamA : 0, b = match ? match.teamB : 1;
     $('teamA').innerHTML = options;
@@ -234,6 +235,16 @@
     fillBatFirst();
     if (!match || match.complete) fillStageTeams();
   }
+  /* posters with names: the four tournament teams, and the two Legends teams apart */
+  function renderPosters() {
+    const card = i => `<figure class="team-poster shine" style="--team:${teams[i].color}; --d:${i * 0.45}s">
+      <div><img src="${esc(teams[i].img)}" alt="${esc(teams[i].name)}" loading="lazy" decoding="async"></div>
+      <figcaption>${esc(teams[i].name)}</figcaption></figure>`;
+    $('teamsTitle').textContent = `${config.season} Teams`;
+    $('posterTeams').innerHTML = [0, 1, 2, 3].map(card).join('');
+    $('posterLegends').innerHTML = LEGENDS.map(card).join('');
+  }
+
   function fillBatFirst() {
     const ids = [$('teamA').value, $('teamB').value];
     $('batFirst').innerHTML = ids.map(i => `<option value="${i}">${esc(teamName(+i))}</option>`).join('');
