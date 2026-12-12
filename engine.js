@@ -91,21 +91,53 @@
     return !!i && i.started && !i.done && !m.complete && !i.askBatter && !i.askBowler;
   }
 
+  /* Bowling limit: nobody bowls more than 3 overs, and only TWO bowlers may bowl a 3rd over.
+     An over counts for every bowler who bowled any ball of it. */
+  const MAX_OVERS = 3, FULL_QUOTA_BOWLERS = 2;
+  const oversOf = (inn, x) => inn.overLog.filter(o => (o.bowlers || [o.bowler]).includes(x)).length;
+
+  /* '' = may bowl now; 'max' = has bowled 3; 'third' = two others already have their 3rd over */
+  function bowlerLimit(inn, x) {
+    const running = inn.overLog[inn.overLog.length - 1];
+    if (running && !running.done && running.bowlers.includes(x)) return ''; /* already bowling this over */
+    const used = oversOf(inn, x);
+    if (used >= MAX_OVERS) return 'max';
+    if (used === MAX_OVERS - 1 && inn.bowls.filter((p, y) => y !== x && oversOf(inn, y) >= MAX_OVERS).length >= FULL_QUOTA_BOWLERS) return 'third';
+    return '';
+  }
+
+  const inARow = (inn, x) => inn.balls % 6 === 0 && x === inn.lastBowler;
+  /* false only when the limit would leave nobody at all to bowl */
+  const someoneCanBowl = inn => inn.bowls.some((p, x) => !p.absent && !inARow(inn, x) && !bowlerLimit(inn, x));
+
   /* The bowler who bowled the over before last comes back; otherwise the next one in the list. */
   function suggestBowler(inn) {
     const last = inn.lastBowler;
     const prev = inn.overLog.length >= 2 ? inn.overLog[inn.overLog.length - 2].bowler : -1;
-    if (prev >= 0 && prev !== last) return prev;
+    const may = x => x !== last && !inn.bowls[x].absent && !bowlerLimit(inn, x);
+    if (prev >= 0 && may(prev)) return prev;
     const n = inn.bowls.length;
-    for (let k = 1; k < n; k++) {
-      const x = (last + k) % n;
-      if (!inn.bowls[x].b && !inn.bowls[x].absent) return x;
-    }
-    for (let k = 1; k < n; k++) {
-      const x = (last + k) % n;
-      if (!inn.bowls[x].absent) return x;
-    }
-    return (last + 1) % n;
+    const order = Array.from({ length: n - 1 }, (_, k) => (last + 1 + k) % n);
+    const fresh = order.find(x => may(x) && !inn.bowls[x].b);
+    if (fresh !== undefined) return fresh;
+    const any = order.find(may);
+    if (any !== undefined) return any;
+    const spare = order.find(x => !inn.bowls[x].absent);
+    return spare !== undefined ? spare : (last + 1) % n;
+  }
+
+  /* Wickets and extra runs of one over, read from its ball labels. */
+  function overStats(o) {
+    let wickets = 0, extras = 0;
+    o.balls.forEach(label => {
+      if (label === 'W' || label.endsWith('+W')) wickets++;
+      const wide = /^Wd(?:\+(\d+))?/.exec(label);
+      const bye = /^(\d+)(B|Lb)$/.exec(label);
+      if (wide) extras += 1 + Number(wide[1] || 0);
+      else if (label.startsWith('Nb')) extras += 1;
+      else if (bye) extras += Number(bye[1]);
+    });
+    return { wickets, extras };
   }
 
   function currentOver(inn) {
@@ -335,8 +367,9 @@
   function setBowler(m, index) {
     const i = cur(m);
     if (!i.bowls[index]) return false;
-    /* the same bowler cannot bowl two overs in a row */
-    if (i.balls % 6 === 0 && index === i.lastBowler) return false;
+    /* the same bowler cannot bowl two overs in a row, and the over limit applies */
+    if (inARow(i, index)) return false;
+    if (bowlerLimit(i, index) && someoneCanBowl(i)) return false;
     i.bowler = index;
     i.askBowler = false;
     i.lastExtra = null;
@@ -541,7 +574,7 @@
 
   const api = {
     eventBall, eventOver,
-    matchWinner, seriesStats, MAX_WICKETS, maxWickets, addPlayer, setAbsent, renamePlayer, slotPlayed, undoTouchesLocked, emptyInnings, upgradeInnings, cur, oversText, runRate, strikeRate, economy, target, ballsLeft,
+    bowlerLimit, someoneCanBowl, oversOf, overStats, matchWinner, seriesStats, MAX_WICKETS, maxWickets, addPlayer, setAbsent, renamePlayer, slotPlayed, undoTouchesLocked, emptyInnings, upgradeInnings, cur, oversText, runRate, strikeRate, economy, target, ballsLeft,
     undo, canScore, suggestBowler, delivery, wicket, yetToBat, sendBatter, setOpeners, setBowler,
     replaceBatter, manualSwap, changeExtraRuns, endInnings, startSecondInnings, resultText, playerOfMatch,
     performanceText, plural

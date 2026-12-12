@@ -119,3 +119,13 @@ Ye ek hi match hai aur 4 team wale tournament ke awards me nahi gina jata.
 Series page par iska alag result aur "Legends Grand Final ka PDF" button hai.
 
 Auto-save: Google Sheet aur phone ki backup copy har 10 second me update hoti hai.
+
+==========================================================
+TEST 10: Toss, bowler limit, wickets timeline
+==========================================================
+1. "Match shuru karein" dabate hi Toss box aayega: jeetne wali team aur Batting/Bowling chunein.
+2. Koi bowler 3 se zyada over nahi daal sakta, aur 3 over sirf 2 bowler daal sakte hain.
+   Baaki bowler list me laal dikhte hain; dabane par laal error aata hai.
+3. Har over ke box me us over ke wicket aur extra run dikhte hain.
+4. Over boxes ke neeche "Wickets Timeline": har wicket kitne run aur kitne over par gira.
+5. Result page aur Result PDF me toss aur 1st/2nd innings me kisne batting/bowling ki, likha hota hai.

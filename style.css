@@ -310,6 +310,30 @@ td.who small { color: var(--muted); font-size: 11px; }
   .pitch .ghost { display: none; }
 }
 
+/* ---------- over limit, over details, wickets timeline, toss ---------- */
+.pick.over-limit { background: #fde7e5; border: 2px solid var(--red); }
+.pick.over-limit b, .pick.over-limit small { color: var(--red); font-weight: 700; }
+.limit-error { padding: 10px 12px; border-radius: 12px; background: var(--red); color: #fff; font-weight: 700; }
+.over-total { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.ov-w, .ov-x { display: inline-block; font-style: normal; font-weight: 700; font-size: 12px; padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
+.ov-w { background: var(--red); color: #fff; }
+.ov-x { background: var(--gold); color: var(--ink); }
+.over-summary .ov-w, .over-summary .ov-x { margin-left: 6px; }
+.wicket-line { background: linear-gradient(#fff, #fff4f3); border: 1px solid #fff; border-radius: 16px; padding: 10px 12px; margin-bottom: 12px; box-shadow: var(--raised); }
+.wicket-line h3 { margin: 0 0 8px; font-size: 14px; color: var(--red); }
+.wicket-line ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.wicket-line li { border-left: 4px solid var(--red); background: #fff; border-radius: 10px; padding: 5px 10px; box-shadow: 0 2px 6px rgba(20, 45, 90, .12); }
+.wicket-line em { display: block; font-style: normal; font-size: 11px; font-weight: 700; color: var(--red); text-transform: uppercase; }
+.wicket-line b { font-size: 18px; margin-right: 6px; }
+.wicket-line span { font-size: 12px; color: var(--muted); font-weight: 700; }
+.toss-summary { margin-top: 10px; font-weight: 700; color: var(--blue); min-height: 20px; }
+.toss-line { margin: 0 0 12px; font-weight: 700; color: var(--blue); }
+.order { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.order > div { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 8px 10px; text-align: center; }
+.order small { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+.order b { display: block; font-size: 15px; }
+.order span { font-size: 13px; color: var(--muted); font-weight: 700; }
+
 /* ---------- phone backup ---------- */
 #backupCard h3 { margin: 14px 0 6px; font-size: 15px; }
 .snaps { max-height: 260px; overflow-y: auto; }
@@ -408,6 +432,7 @@ summary { font-weight: 900; cursor: pointer; }
   /* on a big screen the run buttons sit just under the score */
   .main-col { display: flex; flex-direction: column; }
   #thisOver { order: 1; }
+  #wicketLine { order: 1; }
   .pad-card { order: 2; }
 }
 .timeline { max-height: 340px; overflow: auto; margin-top: 8px; }
@@ -570,6 +595,9 @@ summary { font-weight: 900; cursor: pointer; }
   .pdf-team strong { font-size: 46px; line-height: 1.05; }
   .pdf-team span { font-size: 13px; color: var(--muted); }
 
+  .pdf .toss-line { text-align: center; margin: 0 0 10px; font-size: 15px; }
+  .pdf .order { margin-bottom: 14px; }
+  .pdf .order > div { border: 1px solid var(--edge); box-shadow: 0 3px 0 var(--edge); }
   .pdf-winner { margin: 20px 0 14px; text-align: center; font-size: 29px; font-weight: 700; background: linear-gradient(#ffe27a, #ffc400); border-radius: 14px; padding: 11px; box-shadow: 0 5px 0 #b98a00; }
   .pdf-mom { text-align: center; background: linear-gradient(135deg, #0b1730, #16305c); color: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 5px 0 #000a1c; }
   .pdf-mom small { display: block; color: var(--gold); font-size: 13px; letter-spacing: 2px; }
@@ -608,7 +636,7 @@ summary { font-weight: 900; cursor: pointer; }
   .pdf td.runs { font-size: 16px; }
   .pdf .line { margin: 4px 10px 0; font-size: 13px; }
 
-  .pdf-overs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px 10px; padding-bottom: 5px; }
+  .pdf-overs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px 10px; padding-bottom: 5px; }
   .pdf-over { border: 1px solid var(--edge); border-radius: 11px; padding: 6px 9px; box-shadow: 0 4px 0 var(--edge); break-inside: avoid; }
   .pdf-over p { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
   .pdf-over div { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -627,5 +655,9 @@ summary { font-weight: 900; cursor: pointer; }
   .pdf-squad tr.z-o td:first-child { box-shadow: inset 4px 0 #f08a00; }
   .pdf-squad tr.z-r td:first-child { box-shadow: inset 4px 0 #d9261c; }
   .pdf-squad .sub-text { color: #c96a00; }
+  .pdf .pdf-over p { flex-wrap: wrap; gap: 3px; white-space: nowrap; }
+  .pdf .pdf-over .ov-w, .pdf .pdf-over .ov-x { font-size: 9.5px; padding: 0 5px; margin-left: 3px; }
+  .pdf .pdf-over .ball { min-width: 19px; height: 19px; padding: 0 3px; font-size: 10.5px; }
+  .pdf .pdf-over div { gap: 3px; }
   .pdf-foot { text-align: center; font-size: 11px; line-height: 1.2; color: var(--muted); margin-top: 4px; }
 }

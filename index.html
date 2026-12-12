@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
@@ -51,7 +51,6 @@
           <label>Team A<select id="teamA"></select></label>
           <label>Team B<select id="teamB"></select></label>
         </div>
-        <label>पहले Batting कौन करेगा?<select id="batFirst"></select></label>
         <div class="field-row">
           <label>Overs<input id="overs" type="number" min="1" max="50" inputmode="numeric"></label>
           <label>Match No / Note<input id="note" placeholder="Match 1 - League"></label>
@@ -140,6 +139,7 @@
         <div id="scoreHero" class="card glass hero"></div>
         <div id="notice"></div>
         <div id="thisOver"></div>
+        <div id="wicketLine"></div>
         <div class="card glass pad-card">
           <div class="pad">
             <button class="key" data-run="0">0<small>dot</small></button>
@@ -201,6 +201,18 @@
 </main>
 
 <div id="sheet" class="sheet" hidden><div class="sheet-box glass" role="dialog" aria-modal="true" id="sheetBody"></div></div>
+<div id="tossModal" class="sheet" hidden>
+  <div class="sheet-box glass" role="dialog" aria-modal="true" aria-labelledby="tossTitle">
+    <button type="button" class="close" data-act="toss-cancel" aria-label="बंद करें">✕</button>
+    <h2 id="tossTitle">🪙 Toss</h2>
+    <p class="muted">टॉस किसने जीता?</p>
+    <div id="tossTeams" class="seg"></div>
+    <p class="muted">क्या चुना?</p>
+    <div id="tossChoice" class="seg"></div>
+    <p id="tossSummary" class="toss-summary"></p>
+    <button type="button" class="btn primary big" data-act="toss-done">मैच शुरू करें ▶</button>
+  </div>
+</div>
 <div id="pwModal" class="sheet pw" hidden>
   <div class="sheet-box glass" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
     <h2 id="pwTitle">🔒 Password chahiye</h2>
@@ -213,10 +225,10 @@
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="printArea"></div>
 
-<script src="engine.js?v=17"></script>
-<script src="app.js?v=17"></script>
-<script src="sync.js?v=17"></script>
-<script src="backup.js?v=17"></script>
+<script src="engine.js?v=18"></script>
+<script src="app.js?v=18"></script>
+<script src="sync.js?v=18"></script>
+<script src="backup.js?v=18"></script>
 <script>
   /* lets the page open without internet after the first visit */
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {

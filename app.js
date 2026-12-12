@@ -89,6 +89,7 @@
     const entry = {
       id: match.id,
       stage: match.stage || 'league',
+      toss: match.toss,
       season: config.season,
       tieWinner: at >= 0 ? series[at].tieWinner : undefined,
       overs: match.overs,
@@ -190,7 +191,7 @@
       const rest = [0, 1, 2, 3].filter(t => !used.includes(t));
       if (rest.length === 2) pair = rest;
     }
-    if (pair) { $('teamA').value = pair[0]; $('teamB').value = pair[1]; fillBatFirst(); }
+    if (pair) { $('teamA').value = pair[0]; $('teamB').value = pair[1]; }
   }
 
   /* ---------- small UI helpers ---------- */
@@ -232,7 +233,6 @@
     $('note').value = match?.note || '';
     $('stage').innerHTML = Object.entries(STAGES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
     $('stage').value = match && !match.complete ? match.stage || 'league' : nextStage();
-    fillBatFirst();
     if (!match || match.complete) fillStageTeams();
   }
   /* posters with names: the four tournament teams, and the two Legends teams apart */
@@ -245,10 +245,9 @@
     $('posterLegends').innerHTML = LEGENDS.map(card).join('');
   }
 
-  function fillBatFirst() {
-    const ids = [$('teamA').value, $('teamB').value];
-    $('batFirst').innerHTML = ids.map(i => `<option value="${i}">${esc(teamName(+i))}</option>`).join('');
-  }
+
+  /* Start: first the toss, then the match is made. */
+  let toss = null; /* {a, b, winner, choice} while the toss box is open */
 
   function startMatch() {
     const a = +$('teamA').value, b = +$('teamB').value;
@@ -256,18 +255,46 @@
     const overs = Math.floor(+$('overs').value);
     if (!(overs >= 1 && overs <= 50)) return toast('Overs 1 से 50 के बीच लिखें');
     if (match && !match.complete && match.data[0].balls > 0 && !confirm('चालू मैच हट जाएगा। नया मैच शुरू करें?')) return;
+    toss = { a, b, overs, winner: null, choice: null };
+    drawToss();
+    $('tossModal').hidden = false;
+  }
+
+  function drawToss() {
+    const option = (key, value, label) => `<button type="button" data-toss-${key}="${value}" class="${toss[key === 'team' ? 'winner' : 'choice'] === value ? 'selected' : ''}">${esc(label)}</button>`;
+    $('tossTeams').innerHTML = option('team', toss.a, teamName(toss.a)) + option('team', toss.b, teamName(toss.b));
+    $('tossChoice').innerHTML = option('choice', 'bat', '🏏 Batting') + option('choice', 'bowl', '🎯 Bowling');
+    $('tossSummary').textContent = toss.winner !== null && toss.choice ? tossText({ winner: toss.winner, choice: toss.choice }) : '';
+  }
+
+  function createMatch() {
+    if (!toss) return;
+    if (toss.winner === null || !toss.choice) return toast('Toss जीतने वाली team और Batting / Bowling चुनें');
+    const { a, b, overs, winner, choice } = toss;
+    const other = winner === a ? b : a;
+    const first = choice === 'bat' ? winner : other, second = first === a ? b : a;
     config = { ...config, season: $('season').value, year: $('year').value };
-    const first = +$('batFirst').value, second = first === a ? b : a;
     match = {
-      id: 'm' + Date.now(), teamA: a, teamB: b, overs, note: $('note').value.trim(), stage: $('stage').value, innings: 0, complete: false, history: [],
+      id: 'm' + Date.now(), teamA: a, teamB: b, overs, note: $('note').value.trim(), stage: $('stage').value, toss: { winner, choice }, innings: 0, complete: false, history: [],
       data: [
         R.emptyInnings(first, second, eleven(first), eleven(second)),
         R.emptyInnings(second, first, eleven(second), eleven(first))
       ]
     };
+    closeToss();
     save();
     showTab('score');
   }
+
+  function closeToss() {
+    toss = null;
+    $('tossModal').hidden = true;
+  }
+
+  const tossText = t => (t ? `${teamName(t.winner)} ने toss जीता और पहले ${t.choice === 'bat' ? 'Batting' : 'Bowling'} चुनी` : '');
+
+  /* who batted and who bowled, innings by innings */
+  const inningsOrder = () => `<div class="order">${match.data.map((i, n) => `<div><small>${n ? '2nd' : '1st'} Innings</small><b>🏏 ${esc(teamName(i.bat))}</b><span>🎯 Bowling: ${esc(teamName(i.bowl))}</span></div>`).join('')}</div>`;
 
   /* ---------- live page ---------- */
   function renderHeader() {
@@ -300,6 +327,7 @@
         <span>${R.oversText(i.balls)} <small>/ ${match.overs} ov</small></span>
       </div>
       <p class="hero-line">${esc(line)}</p>
+      ${match.toss ? `<p class="muted">🪙 ${esc(tossText(match.toss))}</p>` : ''}
       ${second ? `<p class="muted">${esc(teamName(match.data[0].bat))}: ${match.data[0].r}/${match.data[0].w} (${R.oversText(match.data[0].balls)})</p>` : ''}
       <div class="stat-row">${stats.map(s => `<div><small>${s[0]}</small><b>${s[1]}</b></div>`).join('')}</div>`;
   }
@@ -307,18 +335,31 @@
   const ballClass = l => l.includes('W') && !l.startsWith('Wd') || l.endsWith('+W') ? 'w' : l === '4' ? 'four' : l === '6' ? 'six' : /Wd|Nb|B|Lb/.test(l) ? 'ex' : '';
   const balls = list => list.map(l => `<span class="ball ${ballClass(l)}">${l}</span>`).join('');
 
+  /* wickets and extras of an over, shown beside its runs */
+  const overBadges = o => {
+    const s = R.overStats(o);
+    return (s.wickets ? `<em class="ov-w">${R.plural(s.wickets, 'wicket')}</em>` : '') + (s.extras ? `<em class="ov-x">Extra ${s.extras}</em>` : '');
+  };
+
+  const ordinal = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+
+  /* every wicket in order: score and over at which it fell */
+  function renderWicketLine(i) {
+    $('wicketLine').innerHTML = i.fow.length ? `<div class="wicket-line"><h3>Wickets Timeline</h3><ol>${i.fow.map(f => `<li><em>${ordinal(f.w)} wicket</em><b>${f.r} run</b><span>${f.over} ov • ${esc(f.name)}</span></li>`).join('')}</ol></div>` : '';
+  }
+
   function renderOver(i) {
     const o = i.overLog.at(-1);
     const live = o && !o.done ? o : null;
     const previous = i.overLog.filter(x => x.done).reverse(); /* every over, newest first */
-    const box = (title, runs, list, cls) => `
+    const box = (title, runs, list, cls, o) => `
       <div class="over-box ${cls}">
-        <div class="over-box-head"><b>${title}</b><span>${runs}</span></div>
+        <div class="over-box-head"><b>${title}</b><span class="over-total">${runs}${o ? overBadges(o) : ''}</span></div>
         <div class="balls">${list}</div>
       </div>`;
     $('thisOver').innerHTML =
-      box(live ? `इस over • Over ${live.no} • ${esc(i.bowls[live.bowler].name)}` : 'इस over', live ? R.plural(live.runs, 'run') : '', live ? balls(live.balls) : '<span class="muted">नया over</span>', 'live') +
-      previous.map(p => box(`Over ${p.no} • ${esc(i.bowls[p.bowler].name)}`, R.plural(p.runs, 'run'), balls(p.balls), 'old')).join('');
+      box(live ? `इस over • Over ${live.no} • ${esc(i.bowls[live.bowler].name)}` : 'इस over', live ? R.plural(live.runs, 'run') : '', live ? balls(live.balls) : '<span class="muted">नया over</span>', 'live', live) +
+      previous.map(p => box(`Over ${p.no} • ${esc(i.bowls[p.bowler].name)}`, R.plural(p.runs, 'run'), balls(p.balls), 'old', p)).join('');
     fitOvers();
   }
 
@@ -395,7 +436,7 @@
     const chip = (n, label) => `<button class="over-chip ${overFilter === n ? 'selected' : ''}" data-over="${n}" aria-pressed="${overFilter === n}">${label}</button>`;
     $('overFilter').innerHTML = overs.length ? chip(0, 'सभी') + overs.map(n => chip(n, 'Over ' + n)).join('') : '';
     const o = overFilter && i.overLog.find(x => x.no === overFilter);
-    $('overSummary').innerHTML = o ? `<div class="over-summary"><b>Over ${o.no} • ${o.bowlers.map(x => esc(i.bowls[x].name)).join(', ')} • ${R.plural(o.runs, 'run')}</b><div class="balls">${balls(o.balls)}</div></div>` : '';
+    $('overSummary').innerHTML = o ? `<div class="over-summary"><b>Over ${o.no} • ${o.bowlers.map(x => esc(i.bowls[x].name)).join(', ')} • ${R.plural(o.runs, 'run')}${overBadges(o)}</b><div class="balls">${balls(o.balls)}</div></div>` : '';
     const row = e => {
       const b = R.eventBall(e);
       const cls = e.includes('WICKET') ? 'w' : e.endsWith('FOUR!') ? 'four' : e.endsWith('SIX!') ? 'six' : /^(Wd|Nb)$/.test(b.no) ? 'ex' : '';
@@ -436,6 +477,7 @@
     renderHero(i);
     renderNotice(i);
     renderOver(i);
+    renderWicketLine(i);
     renderExtraBar(i);
     renderCommentary(i);
     const can = R.canScore(match);
@@ -508,11 +550,14 @@
   function resultBanner() {
     const pom = R.playerOfMatch(match, teamName);
     const [a, b] = match.data;
+    const tossLine = match.toss ? `<p class="toss-line">🪙 ${esc(tossText(match.toss))}</p>` : '';
     const side = i => `<div class="side">${logo(i.bat, 'big-logo')}<b>${esc(teamName(i.bat))}</b><span>${i.r}/${i.w} <small>(${R.oversText(i.balls)} ov)</small></span></div>`;
     return `<div class="card glass banner">
       <p class="muted">${esc(config.season)} ${esc(config.year)}${match.note ? ' • ' + esc(match.note) : ''}</p>
       <div class="versus">${side(a)}<em>VS</em>${side(b)}</div>
       <div class="winner">${match.complete ? '🏆 ' : ''}${esc(R.resultText(match, teamName))}</div>
+      ${tossLine}
+      ${inningsOrder()}
       ${pom ? `<div class="mom"><small>${match.complete ? 'MAN OF THE MATCH' : 'अब तक सबसे अच्छा खेल'}</small><b>${esc(pom.name)}</b><span>${esc(pom.team)} • ${esc(R.performanceText(pom))}</span></div>` : ''}
     </div>`;
   }
@@ -575,7 +620,7 @@
   function savedMatchPdf(entry) {
     if (!entry) return;
     const running = match;
-    match = { id: entry.id, data: entry.data, innings: 1, complete: true, overs: entry.overs || Math.ceil(Math.max(...entry.data.map(i => i.balls)) / 6), note: entry.note || '', stage: entry.stage };
+    match = { id: entry.id, data: entry.data, innings: 1, complete: true, overs: entry.overs || Math.ceil(Math.max(...entry.data.map(i => i.balls)) / 6), note: entry.note || '', stage: entry.stage, toss: entry.toss };
     try { resultPdf(); } finally { match = running; } /* the page is built at once, before printing */
   }
 
@@ -795,14 +840,25 @@
     return indexes.map(x => `<option value="${x}" ${x === selected ? 'selected' : ''}>${esc(plain(list[x]))}</option>`).join('');
   }
 
+  const LIMIT_TEXT = {
+    max: '3 over पूरे हो चुके',
+    third: '2 over हो गए • 3 over दो bowler पहले ही डाल चुके'
+  };
+
   function bowlerList(i, selected) {
     const blocked = i.balls % 6 === 0 ? i.lastBowler : -1;
+    const strict = R.someoneCanBowl(i);
     const order = i.bowls.map((p, x) => x).filter(x => !i.bowls[x].absent).sort((a, b) => (i.bowls[b].b > 0) - (i.bowls[a].b > 0));
-    return `<div class="pick-list">${order.map(x => {
+    const full = i.bowls.map((p, x) => x).filter(x => R.oversOf(i, x) >= 3);
+    return `<p class="muted">3 over सिर्फ़ 2 bowler डाल सकते हैं (${full.length}/2${full.length ? ': ' + full.map(x => esc(i.bowls[x].name)).join(', ') : ''}), बाकी 2 over।</p>
+    <div class="pick-list">${order.map(x => {
       const p = i.bowls[x];
+      const limit = strict ? R.bowlerLimit(i, x) : '';
       const figures = p.b || p.r ? `${R.oversText(p.b)} ov • ${p.r} run • ${p.w} wkt` : 'अभी bowling नहीं की';
-      return `<button class="pick ${x === selected ? 'selected' : ''}" data-bowler="${x}" ${x === blocked ? 'disabled' : ''}><b>${esc(plain(p))}</b><small>${x === blocked ? 'पिछला over डाला' : figures}</small></button>`;
-    }).join('')}</div>`;
+      const note = limit ? LIMIT_TEXT[limit] : x === blocked ? 'पिछला over डाला' : figures;
+      return `<button class="pick ${x === selected ? 'selected' : ''} ${limit ? 'over-limit' : ''}" data-bowler="${x}" ${x === blocked && !limit ? 'disabled' : ''}><b>${esc(plain(p))}</b><small>${note}</small></button>`;
+    }).join('')}</div>
+    <p id="limitError" class="limit-error" hidden></p>`;
   }
 
   /* Extra person, or someone who did not come, for one team of this match. */
@@ -953,6 +1009,8 @@
     return `
       <div class="pdf-versus">${team(a)}<em>VS</em>${team(b)}</div>
       <div class="pdf-winner">${match.complete ? '🏆 ' : ''}${esc(R.resultText(match, teamName))}</div>
+      ${match.toss ? `<p class="toss-line">🪙 ${esc(tossText(match.toss))}</p>` : ''}
+      ${inningsOrder()}
       ${pom ? `<div class="pdf-mom"><small>⭐ ${match.complete ? 'MAN OF THE MATCH' : 'अब तक सबसे अच्छा खेल'} ⭐</small><b>${esc(pom.name)}</b><span>${esc(pom.team)} • ${esc(R.performanceText(pom))}</span></div>` : ''}
       ${stars(a, 0)}${stars(b, 1)}`;
   }
@@ -974,7 +1032,7 @@
         <div class="pdf-box bat"><h3>🏏 BATTING — ${esc(teamName(i.bat))}</h3>${battingTable(i, true)}</div>
         <div class="pdf-box bowl"><h3>🎯 BOWLING — ${esc(teamName(i.bowl))}</h3>${bowlingTable(i, true)}</div>
         ${i.overLog.length ? `<h3 class="pdf-title">Over by Over</h3><div class="pdf-overs">${i.overLog.map(o => `
-          <div class="pdf-over"><p><b>Over ${o.no} • ${esc(i.bowls[o.bowler].name)}</b><span>${R.plural(o.runs, 'run')}</span></p><div>${balls(o.balls)}</div></div>`).join('')}</div>` : ''}
+          <div class="pdf-over"><p><b>Over ${o.no} • ${esc(i.bowls[o.bowler].name)}</b><span>${R.plural(o.runs, 'run')}${overBadges(o)}</span></p><div>${balls(o.balls)}</div></div>`).join('')}</div>` : ''}
       </section>`;
   }
 
@@ -1033,6 +1091,7 @@
     add('blank');
     if (match) {
       add('result', [(match.complete ? '🏆 ' : '') + R.resultText(match, teamName)]);
+      if (match.toss) add('total', ['🪙 ' + tossText(match.toss)]);
       match.data.forEach((i, n) => {
         if (!i.started) return;
         add('blank');
@@ -1082,6 +1141,8 @@
 
   const actions = {
     'start-match': startMatch,
+    'toss-done': createMatch,
+    'toss-cancel': closeToss,
     'go-setup': () => showTab('setup'),
     'go-teams': () => showTab('teams'),
     'go-result': () => showTab('result'),
@@ -1148,6 +1209,8 @@
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.tab) { dismissed = ''; manualSheet = null; swapPick = null; showTab(d.tab); }
+    else if (d.tossTeam !== undefined) { toss.winner = +d.tossTeam; drawToss(); }
+    else if (d.tossChoice) { toss.choice = d.tossChoice; drawToss(); }
     else if (d.teamPdf !== undefined) squadPdf([+d.teamPdf]);
     else if (d.mpAdd !== undefined) {
       const t = +d.mpAdd, name = $('mpName' + t).value.trim();
@@ -1169,7 +1232,17 @@
     else if (d.extra) { manualSheet = { type: 'extra', extra: d.extra }; renderSheet(); }
     else if (d.extrarun !== undefined) apply(R.delivery(match, manualSheet.extra, +d.extrarun, opts()));
     else if (d.bowler !== undefined) {
-      if (R.setBowler(match, +d.bowler)) { R.cur(match).overJustEnded = false; manualSheet = null; save(); render(); }
+      const i = R.cur(match), x = +d.bowler;
+      if (R.setBowler(match, x)) { i.overJustEnded = false; manualSheet = null; save(); render(); }
+      else {
+        const limit = R.bowlerLimit(i, x);
+        if (limit) {
+          const message = `⛔ ${i.bowls[x].name} bowling नहीं कर सकता: ${LIMIT_TEXT[limit]}`;
+          $('limitError').textContent = message;
+          $('limitError').hidden = false;
+          toast(message);
+        }
+      }
     }
     else if (d.newbat !== undefined) { if (R.sendBatter(match, +d.newbat)) { save(); render(); } }
     else if (d.change) {
@@ -1185,7 +1258,6 @@
   });
 
   document.addEventListener('change', e => {
-    if (e.target.id === 'teamA' || e.target.id === 'teamB') fillBatFirst();
     if (e.target.id === 'stage') fillStageTeams();
     if (e.target.id === 'mosPick') { config.mos = e.target.value; save(); render(); }
     if (e.target.dataset && e.target.dataset.stageFor !== undefined) editSeries(+e.target.dataset.stageFor, { stage: e.target.value });
