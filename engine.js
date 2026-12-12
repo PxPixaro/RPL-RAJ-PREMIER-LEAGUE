@@ -13,7 +13,7 @@
 
   /* A player is a plain name, or {name, role, post ('C' / 'VC'), sub (came in by swipe)}. */
   const who = x => (typeof x === 'string' ? { name: x } : x);
-  const marks = o => ({ role: o.role || '', post: o.post || '', sub: !!o.sub });
+  const marks = o => ({ role: o.role || '', post: o.post || '', sub: !!o.sub, twelfth: !!o.twelfth, extra: !!o.extra });
   function newBatter(x) {
     const o = who(x);
     return { name: o.name, ...marks(o), absent: false, r: 0, b: 0, dot: 0, 1: 0, 2: 0, 3: 0, 4: 0, 6: 0, out: false, how: '', order: 0 };
@@ -114,7 +114,7 @@
   function suggestBowler(inn) {
     const last = inn.lastBowler;
     const prev = inn.overLog.length >= 2 ? inn.overLog[inn.overLog.length - 2].bowler : -1;
-    const may = x => x !== last && !inn.bowls[x].absent && !bowlerLimit(inn, x);
+    const may = x => x !== last && !inn.bowls[x].absent && !inn.bowls[x].twelfth && !bowlerLimit(inn, x);
     if (prev >= 0 && may(prev)) return prev;
     const n = inn.bowls.length;
     const order = Array.from({ length: n - 1 }, (_, k) => (last + 1 + k) % n);
@@ -312,7 +312,7 @@
     outBat.how = howText(w.kind, w.fielder, bo.name);
     i.partner.r += total;
     if (ball !== 'wd') i.partner.b++;
-    i.fow.push({ w: i.w, r: i.r, over: oversText(i.balls), name: outBat.name });
+    i.fow.push({ w: i.w, r: i.r, over: oversText(i.balls), name: outBat.name, x: outIndex });
 
     const prefix = ball === 'wd' ? 'Wd+' : ball === 'nb' ? 'Nb+' : '';
     addToOver(i, prefix + (runs ? runs + '+W' : 'W'), total, conceded);

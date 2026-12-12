@@ -334,6 +334,11 @@ td.who small { color: var(--muted); font-size: 11px; }
 .order b { display: block; font-size: 15px; }
 .order span { font-size: 13px; color: var(--muted); font-weight: 700; }
 
+.pick.twelfth { background: #fff1de; border: 2px solid #f08a00; }
+.pick.twelfth b { color: #b35f00; }
+.mp-row.twelfth > input { border: 2px solid #f08a00; background: #fff1de; }
+.wicket-line li p { margin: 2px 0 0; font-size: 13px; }
+
 /* ---------- phone backup ---------- */
 #backupCard h3 { margin: 14px 0 6px; font-size: 15px; }
 .snaps { max-height: 260px; overflow-y: auto; }

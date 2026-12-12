@@ -61,18 +61,28 @@
 
   const teamName = i => teams[i]?.name || 'Team';
 
-  /* the eleven who play, with their roles and marks */
-  const eleven = t => teams[t].players.slice(0, XI).map((name, x) => ({ name, ...teams[t].meta[x] }));
+  /* the eleven who play and the 12th player (shown in orange), with their roles and marks */
+  const eleven = t => teams[t].players.slice(0, XI + 1).map((name, x) => ({ name, ...teams[t].meta[x], twelfth: x === XI }));
+
+  /* a match that was already running before the 12th player was added to the lists */
+  if (match && !match.complete) {
+    [match.data[0].bat, match.data[0].bowl].forEach(team => {
+      const list = match.data.find(i => i.bat === team).bats;
+      const twelfth = eleven(team)[XI];
+      if (!list.some(p => p.twelfth || p.name === twelfth.name)) R.addPlayer(match, team, twelfth);
+    });
+  }
 
   /* small badges: C, VC, WK and SUB (came in by swipe) */
   const tags = p => [
     p.post === 'C' ? '<span class="tag c">C</span>' : '',
     p.post === 'VC' ? '<span class="tag vc">VC</span>' : '',
     p.role === 'Wicket Keeper' ? '<span class="tag wk">WK</span>' : '',
-    p.sub ? '<span class="tag sub">SUB</span>' : ''
+    p.sub ? '<span class="tag sub">SUB</span>' : '',
+    p.twelfth ? '<span class="tag sub">12th</span>' : ''
   ].join('');
   /* same marks as plain text, for drop-downs */
-  const plain = p => p.name + (p.post === 'C' ? ' (C)' : p.post === 'VC' ? ' (VC)' : '') + (p.role === 'Wicket Keeper' ? ' †' : '') + (p.sub ? ' [SUB]' : '');
+  const plain = p => p.name + (p.post === 'C' ? ' (C)' : p.post === 'VC' ? ' (VC)' : '') + (p.role === 'Wicket Keeper' ? ' †' : '') + (p.sub ? ' [SUB]' : '') + (p.twelfth ? ' (12th)' : '');
 
   function save() {
     write('rplState', match);
@@ -344,8 +354,13 @@
   const ordinal = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
 
   /* every wicket in order: score and over at which it fell */
+  const outBatter = (i, f) => i.bats[f.x] && i.bats[f.x].name === f.name ? i.bats[f.x] : i.bats.find(p => p.out && p.name === f.name);
+
   function renderWicketLine(i) {
-    $('wicketLine').innerHTML = i.fow.length ? `<div class="wicket-line"><h3>Wickets Timeline</h3><ol>${i.fow.map(f => `<li><em>${ordinal(f.w)} wicket</em><b>${f.r} run</b><span>${f.over} ov • ${esc(f.name)}</span></li>`).join('')}</ol></div>` : '';
+    $('wicketLine').innerHTML = i.fow.length ? `<div class="wicket-line"><h3>Wickets Timeline</h3><ol>${i.fow.map(f => {
+      const p = outBatter(i, f);
+      return `<li><em>${ordinal(f.w)} wicket</em><b>${f.r} run</b><span>पर • ${f.over} ov</span><p>${esc(f.name)}${p ? ` — <strong>${p.r} run</strong> (${p.b} ball)` : ''}</p></li>`;
+    }).join('')}</ol></div>` : '';
   }
 
   function renderOver(i) {
@@ -505,7 +520,7 @@
       <p class="line"><b>Total ${i.r}/${i.w}</b> in ${R.oversText(i.balls)} overs • Run Rate ${R.runRate(i)}</p>
       ${waiting.length && batted.length ? `<p class="line muted">${i.done ? 'Did not bat' : 'Yet to bat'}: ${waiting.map(esc).join(', ')}</p>` : ''}
       ${absent.length ? `<p class="line muted">Absent: ${absent.map(esc).join(', ')}</p>` : ''}
-      ${i.fow.length ? `<p class="line muted">Fall of wickets: ${i.fow.map(f => `${f.r}/${f.w} (${esc(f.name)}, ${f.over})`).join(' • ')}</p>` : ''}`;
+      ${i.fow.length ? `<p class="line muted">Fall of wickets: ${i.fow.map(f => { const p = outBatter(i, f); return `${f.r}/${f.w} (${esc(f.name)} ${p ? p.r + ' off ' + p.b : ''}, ${f.over} ov)`; }).join(' • ')}</p>` : ''}`;
   }
 
   function bowlingTable(i, remark) {
@@ -782,11 +797,13 @@
     match.data.forEach(inn => {
       if (inn.done) return; /* finished innings are locked */
       inn.bats.forEach((p, x) => {
+        if (p.extra || x > XI) return;
         const played = p.order || p.b || p.r || p.out;
         if (!played) p.name = teams[inn.bat].players[x];
         Object.assign(p, { role: teams[inn.bat].meta[x].role, post: teams[inn.bat].meta[x].post, sub: teams[inn.bat].meta[x].sub });
       });
       inn.bowls.forEach((p, x) => {
+        if (p.extra || x > XI) return;
         const played = p.b || p.r || p.w || p.wd || p.nb;
         if (!played) p.name = teams[inn.bowl].players[x];
         Object.assign(p, { role: teams[inn.bowl].meta[x].role, post: teams[inn.bowl].meta[x].post, sub: teams[inn.bowl].meta[x].sub });
@@ -856,7 +873,7 @@
       const limit = strict ? R.bowlerLimit(i, x) : '';
       const figures = p.b || p.r ? `${R.oversText(p.b)} ov • ${p.r} run • ${p.w} wkt` : 'अभी bowling नहीं की';
       const note = limit ? LIMIT_TEXT[limit] : x === blocked ? 'पिछला over डाला' : figures;
-      return `<button class="pick ${x === selected ? 'selected' : ''} ${limit ? 'over-limit' : ''}" data-bowler="${x}" ${x === blocked && !limit ? 'disabled' : ''}><b>${esc(plain(p))}</b><small>${note}</small></button>`;
+      return `<button class="pick ${x === selected ? 'selected' : ''} ${limit ? 'over-limit' : ''} ${p.twelfth ? 'twelfth' : ''}" data-bowler="${x}" ${x === blocked && !limit ? 'disabled' : ''}><b>${esc(plain(p))}</b><small>${note}</small></button>`;
     }).join('')}</div>
     <p id="limitError" class="limit-error" hidden></p>`;
   }
@@ -871,7 +888,7 @@
         <h3>${esc(teamName(team))}</h3>
         ${inn.bats.map((p, x) => {
           const played = R.slotPlayed(match, team, x);
-          return `<div class="mp-row ${p.absent ? 'absent' : ''}">
+          return `<div class="mp-row ${p.absent ? 'absent' : ''} ${p.twelfth ? 'twelfth' : ''}">
             <input value="${esc(p.name)}" data-mp-name="${team}:${x}" ${played ? 'disabled' : ''} aria-label="Player ${x + 1}">
             ${played ? '<small>खेल चुका</small>' : `<label class="mp-abs"><input type="checkbox" data-mp-abs="${team}:${x}" ${p.absent ? 'checked' : ''}> नहीं आया</label>`}
           </div>`;
@@ -913,7 +930,7 @@
       return { key: 'bat' + i.w, html: `
         <h2>नया Batsman चुनें</h2>
         <p class="muted">${esc(i.events[0] || '')}</p>
-        <div class="pick-list">${waiting.map(x => `<button class="pick" data-newbat="${x}"><b>${esc(plain(i.bats[x]))}</b></button>`).join('')}</div>
+        <div class="pick-list">${waiting.map(x => `<button class="pick ${i.bats[x].twelfth ? 'twelfth' : ''}" data-newbat="${x}"><b>${esc(plain(i.bats[x]))}</b></button>`).join('')}</div>
         <button class="btn" data-act="undo">↶ गलती हुई? Undo</button>` };
     }
     if (i.askBowler) {
@@ -932,7 +949,7 @@
       return { key: 'm', close: true, html: `
         <h2>${esc(i.bats[i[end]].name)} की जगह कौन?</h2>
         <p class="muted">गलत नाम चुना गया हो या batsman retire हुआ हो।</p>
-        <div class="pick-list">${R.yetToBat(i).map(x => `<button class="pick" data-replace="${x}"><b>${esc(plain(i.bats[x]))}</b></button>`).join('')}</div>` };
+        <div class="pick-list">${R.yetToBat(i).map(x => `<button class="pick ${i.bats[x].twelfth ? 'twelfth' : ''}" data-replace="${x}"><b>${esc(plain(i.bats[x]))}</b></button>`).join('')}</div>` };
     }
     if (manualSheet.type === 'extra') {
       const t = manualSheet.extra;
@@ -1215,12 +1232,12 @@
     else if (d.mpAdd !== undefined) {
       const t = +d.mpAdd, name = $('mpName' + t).value.trim();
       if (!name) return toast('Player ka naam likhein');
-      R.addPlayer(match, t, { name, role: $('mpRole' + t).value });
+      R.addPlayer(match, t, { name, role: $('mpRole' + t).value, extra: true });
       save(); render(); toast(`${name} add ho gaya`);
     }
     else if (d.mpBench) {
       const [t, s] = d.mpBench.split(':').map(Number);
-      R.addPlayer(match, t, { name: teams[t].players[s], ...teams[t].meta[s], sub: true });
+      R.addPlayer(match, t, { name: teams[t].players[s], ...teams[t].meta[s], sub: true, extra: true });
       save(); render();
     }
     else if (d.swap) { const [ti, si] = d.swap.split(':').map(Number); swipe(ti, si); }
