@@ -236,9 +236,9 @@
   function howText(kind, fielder, bowler) {
     const f = fielder || '';
     if (kind === 'bowled') return 'b ' + bowler;
-    if (kind === 'caught') return (f === bowler ? 'c & b ' : 'c ' + (f || '?') + ' b ') + bowler;
+    if (kind === 'caught') return !f ? 'caught b ' + bowler : (f === bowler ? 'c & b ' : 'c ' + f + ' b ') + bowler;
     if (kind === 'lbw') return 'lbw b ' + bowler;
-    if (kind === 'stumped') return 'st ' + (f || '?') + ' b ' + bowler;
+    if (kind === 'stumped') return 'st ' + (f ? f + ' ' : '') + 'b ' + bowler;
     if (kind === 'hitwicket') return 'hit wicket b ' + bowler;
     return 'run out' + (f ? ' (' + f + ')' : '');
   }

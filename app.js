@@ -821,6 +821,9 @@
     return { key: 'm', close: true, html: `<h2>👥 Match ke Players</h2><p class="muted">जो खेल चुका है उसका नाम नहीं बदल सकते। जो नहीं आया उस पर ✔ लगाएँ, वह किसी list में नहीं आएगा।</p>${section(t[0])}${section(t[1])}` };
   }
 
+  /* the fielding side's wicket keeper, if one is marked */
+  const keeperOf = i => i.bowls.find(p => p.role === 'Wicket Keeper' && !p.absent)?.name || '';
+
   function sheetContent() {
     if (!match || tabName !== 'score') return null;
     if (manualSheet && manualSheet.type === 'players') return playersSheet();
@@ -876,6 +879,7 @@
     const kinds = [['bowled', 'Bowled'], ['caught', 'Catch'], ['lbw', 'LBW'], ['runout', 'Run Out'], ['stumped', 'Stumped'], ['hitwicket', 'Hit Wicket']];
     const allowed = k => w.ball === 'legal' || (w.ball === 'wd' ? ['runout', 'stumped', 'hitwicket'] : ['runout']).includes(k);
     const needsFielder = ['caught', 'runout', 'stumped'].includes(w.kind);
+    const chosen = w.fielder || (w.kind === 'stumped' ? keeperOf(i) : '');
     const seg = (field, options) => `<div class="seg">${options.map(([v, label, off]) => `<button data-w="${field}" data-v="${v}" class="${String(w[field]) === String(v) ? 'selected' : ''}" ${off ? 'disabled' : ''}>${esc(label)}</button>`).join('')}</div>`;
     return { key: 'm', close: true, html: `
       <h2>Wicket कैसे गिरा?</h2>
@@ -887,7 +891,7 @@
         ${seg('who', [['striker', i.bats[i.striker].name], ['non', i.bats[i.non].name]])}
         <p class="muted">Out होने से पहले कितने run पूरे हुए?</p>
         ${seg('runs', [[0, '0'], [1, '1'], [2, '2'], [3, '3']])}` : ''}
-      ${needsFielder ? `<label>${w.kind === 'stumped' ? 'Wicket keeper' : 'Fielder'}<select id="fielder"><option value="">— चुनें —</option>${i.bowls.filter(p => !p.absent).map(p => `<option ${p.name === w.fielder ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>` : ''}
+      ${needsFielder ? `<label>${w.kind === 'stumped' ? 'Wicket keeper' : 'Fielder'}<select id="fielder"><option value="">— चुनें —</option>${i.bowls.filter(p => !p.absent).map(p => `<option ${p.name === chosen ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>` : ''}
       <button class="btn danger big" data-act="confirm-wicket">OUT पक्का करें</button>` };
   }
 
@@ -1024,7 +1028,7 @@
         add('team', [`INNINGS ${n + 1} • ${teamName(i.bat)}`, '', '', '', '', `${i.r}/${i.w}`, `${R.oversText(i.balls)} ov`], teams[i.bat].color);
         add('bat', ['🏏 Batsman', 'Runs', 'Balls', '4s', '6s', 'Strike Rate', 'Status']);
         i.bats.filter(p => p.order).sort((a, b) => a.order - b.order).forEach(p => add('row', [plain(p), p.r, p.b, p[4], p[6], R.strikeRate(p), p.out ? p.how : 'not out']));
-        add('total', [`Total (Extras ${i.extras})`, i.r, i.balls, '', '', 'RR ' + R.runRate(i), `${i.w} wickets`]);
+        add('total', [`Total (Extras ${i.extras})`, i.r, i.balls, '', '', 'RR ' + R.runRate(i), R.plural(i.w, 'wicket')]);
         add('bowl', ['🎯 Bowler', 'Overs', 'Runs', 'Wickets', 'Wide', 'No Ball', 'Economy']);
         i.bowls.filter(p => p.b || p.r).forEach(p => add('row', [plain(p), R.oversText(p.b), p.r, p.w, p.wd, p.nb, R.economy(p)]));
       });
@@ -1099,6 +1103,7 @@
     },
     'confirm-wicket'() {
       const w = { ...manualSheet };
+      if (w.kind === 'stumped' && !w.fielder) w.fielder = keeperOf(R.cur(match));
       apply(R.wicket(match, w, opts()));
     },
     'second-innings'() { apply(R.startSecondInnings(match)); },
