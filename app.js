@@ -88,6 +88,9 @@
     const pom = R.playerOfMatch(match, teamName);
     const entry = {
       id: match.id,
+      stage: match.stage || 'league',
+      season: config.season,
+      tieWinner: at >= 0 ? series[at].tieWinner : undefined,
       date: at >= 0 ? series[at].date : new Date().toLocaleString(),
       teams: `${teamName(match.data[0].bat)} vs ${teamName(match.data[1].bat)}`,
       score: match.data.map(i => `${i.r}/${i.w}`).join(' & '),
@@ -162,6 +165,27 @@
   window.rplAskPassword = askPassword;
   window.rplNeedsPassword = () => !!(match && match.data.some(i => i.done)) || series.length > 0;
 
+  /* ---------- tournament stages ---------- */
+  const STAGES = { league: 'League Match', sf1: 'Semi Final 1', sf2: 'Semi Final 2', final: 'Grand Final' };
+  const stageMatch = stage => [...series].reverse().find(m => m.stage === stage);
+  const winnerOf = stage => { const m = stageMatch(stage); return m ? R.matchWinner(m) : null; };
+  const nextStage = () => (!stageMatch('sf1') ? 'sf1' : !stageMatch('sf2') ? 'sf2' : !stageMatch('final') ? 'final' : 'league');
+
+  /* picks the teams that belong to the chosen stage */
+  function fillStageTeams() {
+    const stage = $('stage').value;
+    let pair = null;
+    if (stage === 'final') {
+      const a = winnerOf('sf1'), b = winnerOf('sf2');
+      if (a !== null && b !== null && a !== b) pair = [a, b];
+    } else if (stage === 'sf2' && stageMatch('sf1')) {
+      const used = stageMatch('sf1').data.map(i => i.bat);
+      const rest = [0, 1, 2, 3].filter(t => !used.includes(t));
+      if (rest.length === 2) pair = rest;
+    }
+    if (pair) { $('teamA').value = pair[0]; $('teamB').value = pair[1]; fillBatFirst(); }
+  }
+
   /* ---------- small UI helpers ---------- */
   let toastTimer;
   function toast(msg) {
@@ -198,7 +222,10 @@
     $('year').value = config.year;
     $('overs').value = match ? match.overs : 5;
     $('note').value = match?.note || '';
+    $('stage').innerHTML = Object.entries(STAGES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    $('stage').value = match && !match.complete ? match.stage || 'league' : nextStage();
     fillBatFirst();
+    if (!match || match.complete) fillStageTeams();
   }
   function fillBatFirst() {
     const ids = [$('teamA').value, $('teamB').value];
@@ -211,10 +238,10 @@
     const overs = Math.floor(+$('overs').value);
     if (!(overs >= 1 && overs <= 50)) return toast('Overs 1 से 50 के बीच लिखें');
     if (match && !match.complete && match.data[0].balls > 0 && !confirm('चालू मैच हट जाएगा। नया मैच शुरू करें?')) return;
-    config = { season: $('season').value, year: $('year').value };
+    config = { ...config, season: $('season').value, year: $('year').value };
     const first = +$('batFirst').value, second = first === a ? b : a;
     match = {
-      id: 'm' + Date.now(), teamA: a, teamB: b, overs, note: $('note').value.trim(), innings: 0, complete: false, history: [],
+      id: 'm' + Date.now(), teamA: a, teamB: b, overs, note: $('note').value.trim(), stage: $('stage').value, innings: 0, complete: false, history: [],
       data: [
         R.emptyInnings(first, second, eleven(first), eleven(second)),
         R.emptyInnings(second, first, eleven(second), eleven(first))
@@ -241,6 +268,7 @@
     if (match.complete) line = R.resultText(match, teamName);
     else if (second) line = `जीत के लिए ${need} run, ${left} ball बाकी`;
     else line = i.done ? 'पहली innings पूरी' : `पहली innings • ${R.plural(match.overs, 'over')} का मैच`;
+    if (match.stage && match.stage !== 'league') line = STAGES[match.stage].toUpperCase() + ' • ' + line;
 
     $('scoreHero').style.setProperty('--team', teams[i.bat].color);
     $('scoreHero').innerHTML = `
@@ -476,58 +504,99 @@
     $('resultBox').innerHTML = resultBanner() + '<div class="savebar glass"><button class="btn primary big" data-act="result-pdf">⬇ पूरा Result PDF Download करें</button></div>';
   }
 
+  /* Winner, runners-up, best batsman, best bowler and man of the series. */
+  function awards() {
+    const stats = R.seriesStats(series);
+    const final = stageMatch('final');
+    const champion = final ? R.matchWinner(final) : null;
+    const runner = champion === null ? null : final.data.map(i => i.bat).find(t => t !== champion);
+    const bat = stats.bat[0] && stats.bat[0].r ? stats.bat[0] : null;
+    const bowl = stats.bowl[0] && stats.bowl[0].w ? stats.bowl[0] : null;
+    const pick = config.mos || 'auto';
+    /* auto: a wicket counts like 20 runs */
+    const auto = bat && bowl ? (bowl.w * 20 > bat.r ? bowl : bat) : bat || bowl;
+    const mos = pick === 'bat' ? bat : pick === 'bowl' ? bowl : auto;
+    return { stats, final, champion, runner, bat, bowl, mos, pick };
+  }
+
+  const batLine = p => `${p.r} runs • SR ${R.strikeRate(p)} • 4s ${p.fours} • 6s ${p.sixes}`;
+  const bowlLine = p => `${p.w} wickets • Eco ${R.economy(p)} • Bowled ${p.bowled}`;
+  const mosLine = (p, a) => (p === a.bowl ? bowlLine(p) : batLine(p));
+
+  function stageCard(stage) {
+    const m = stageMatch(stage);
+    if (!m) return `<div class="stage-card"><small>${STAGES[stage]}</small><b>अभी बाकी है</b></div>`;
+    const w = R.matchWinner(m);
+    return `<div class="stage-card ${stage === 'final' ? 'final' : ''}"><small>${STAGES[stage]}</small>
+      ${m.data.map(i => `<div class="stage-team ${w === i.bat ? 'won' : ''}"><span>${w === i.bat ? '🏆 ' : ''}${esc(teamName(i.bat))}</span><strong>${i.r}/${i.w}</strong></div>`).join('')}
+      <b>${w === null ? 'Tie: नीचे Matches list में winner चुनें' : esc(teamName(w)) + (stage === 'final' ? ' Champion' : ' Final में')}</b></div>`;
+  }
+
   function renderSeries() {
-    const bat = {}, bowl = {}, table = {};
-    const row = t => (table[t] = table[t] || { p: 0, w: 0, l: 0, t: 0, pts: 0 });
-    series.forEach(m => {
-      const names = m.data.map(i => teamName(i.bat));
-      names.forEach(n => row(n).p++);
-      const winner = names.find(n => m.winner.startsWith(n + ' won'));
-      names.forEach(n => {
-        if (!winner) { row(n).t++; row(n).pts += 1; }
-        else if (n === winner) { row(n).w++; row(n).pts += 2; }
-        else row(n).l++;
-      });
-      m.data.forEach(inn => {
-        inn.bats.forEach(p => {
-          if (!p.b && !p.r) return;
-          const k = p.name + '|' + teamName(inn.bat);
-          bat[k] = bat[k] || { name: p.name, team: teamName(inn.bat), r: 0, b: 0 };
-          bat[k].r += p.r; bat[k].b += p.b;
-        });
-        inn.bowls.forEach(p => {
-          if (!p.b && !p.r) return;
-          const k = p.name + '|' + teamName(inn.bowl);
-          bowl[k] = bowl[k] || { name: p.name, team: teamName(inn.bowl), r: 0, b: 0, w: 0 };
-          bowl[k].r += p.r; bowl[k].b += p.b; bowl[k].w += p.w;
-        });
-      });
-    });
     if (!series.length) {
-      $('seriesBox').innerHTML = '<div class="card glass empty"><h2>अभी कोई मैच पूरा नहीं हुआ</h2><p class="muted">मैच खत्म होते ही वह यहाँ अपने आप जुड़ जाएगा।</p></div>';
+      $('seriesBox').innerHTML = '<div class="card glass empty"><h2>अभी कोई मैच पूरा नहीं हुआ</h2><p class="muted">पहले Semi Final 1, फिर Semi Final 2, फिर Grand Final खेलें। हर मैच खत्म होते ही यहाँ अपने आप जुड़ जाएगा।</p></div>';
       return;
     }
-    const topBat = Object.values(bat).sort((a, b) => b.r - a.r || a.b - b.b)[0];
-    const topBowl = Object.values(bowl).sort((a, b) => b.w - a.w || a.r - b.r)[0];
-    const allRound = {};
-    Object.entries(bat).forEach(([k, p]) => { allRound[k] = { name: p.name, team: p.team, s: p.r }; });
-    Object.entries(bowl).forEach(([k, p]) => { allRound[k] = allRound[k] || { name: p.name, team: p.team, s: 0 }; allRound[k].s += p.w * 20; });
-    const mos = Object.values(allRound).sort((a, b) => b.s - a.s)[0];
-    const card = (label, who, text) => `<div><small>${label}</small><b>${who ? esc(who.name) : '-'}</b><span>${who ? esc(who.team) + ' • ' + text : ''}</span></div>`;
+    const a = awards();
+    const table = {};
+    const row = t => (table[t] = table[t] || { p: 0, w: 0, l: 0, t: 0, pts: 0 });
+    series.forEach(m => {
+      const w = R.matchWinner(m);
+      m.data.forEach(i => {
+        const r = row(i.bat);
+        r.p++;
+        if (w === null) { r.t++; r.pts++; } else if (w === i.bat) { r.w++; r.pts += 2; } else r.l++;
+      });
+    });
+    const scroll = inner => `<div class="table-wrap"><table>${inner}</table></div>`;
+    const award = (cls, label, name, text) => `<div class="award ${cls}"><small>${label}</small><b>${name}</b><span>${text}</span></div>`;
+    const teamAward = t => (t === null || t === undefined ? 'Grand Final के बाद' : esc(teamName(t)));
+    const player = p => (p ? esc(p.name) : '-');
+    const teamOf = p => (p ? esc(teamName(p.team)) + ' • ' : '');
+
     $('seriesBox').innerHTML = `
-      <div class="card glass"><h2>Series Awards</h2><div class="best">
-        ${card('🏅 Man of the Series', mos, 'सबसे ज़्यादा असर')}
-        ${card('🏏 Best Batsman', topBat, topBat ? `${topBat.r} runs, SR ${R.strikeRate(topBat)}` : '')}
-        ${card('🎯 Best Bowler', topBowl, topBowl ? `${topBowl.w} wickets, Eco ${R.economy(topBowl)}` : '')}
-      </div></div>
-      <div class="card glass"><h2>Points Table</h2><div class="table-wrap"><table>
+      <div class="card glass"><h2>🏆 ${esc(config.season)} Knockout</h2><div class="stages">${['sf1', 'sf2', 'final'].map(stageCard).join('')}</div></div>
+      <div class="card glass"><h2>Points Table</h2>${scroll(`
         <thead><tr><th>Team</th><th>P</th><th>W</th><th>L</th><th>T</th><th>Pts</th></tr></thead>
-        <tbody>${Object.entries(table).sort((a, b) => b[1].pts - a[1].pts).map(([n, t]) => `<tr><td class="who"><b>${esc(n)}</b></td><td>${t.p}</td><td>${t.w}</td><td>${t.l}</td><td>${t.t}</td><td class="runs">${t.pts}</td></tr>`).join('')}</tbody>
-      </table></div></div>
-      <div class="card glass"><h2>Matches</h2><div class="table-wrap"><table>
-        <thead><tr><th>Date</th><th>Teams</th><th>Score</th><th>Winner</th><th>MoM</th></tr></thead>
-        <tbody>${series.map(m => `<tr><td>${esc(m.date)}</td><td>${esc(m.teams)}</td><td>${esc(m.score)}</td><td>${esc(m.winner)}</td><td>${esc(m.mom)}</td></tr>`).join('')}</tbody>
-      </table></div><button class="btn danger" data-act="clear-series">Series मिटाएँ</button></div>`;
+        <tbody>${Object.entries(table).sort((x, y) => y[1].pts - x[1].pts).map(([t, v]) => `<tr><td class="who"><b>${esc(teamName(+t))}</b></td><td>${v.p}</td><td>${v.w}</td><td>${v.l}</td><td>${v.t}</td><td class="runs">${v.pts}</td></tr>`).join('')}</tbody>`)}</div>
+      <div class="card glass"><h2>🏏 सभी Batsmen का total</h2>${scroll(`
+        <thead><tr><th>Batsman</th><th>Inns</th><th>Runs</th><th>Balls</th><th>HS</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
+        <tbody>${a.stats.bat.map((p, n) => `<tr class="${n === 0 && a.bat ? 'on' : ''}"><td class="who"><b>${esc(p.name)}</b><small>${esc(teamName(p.team))}</small></td><td>${p.inns}</td><td class="runs">${p.r}</td><td>${p.b}</td><td>${p.hs}</td><td>${p.fours}</td><td>${p.sixes}</td><td>${R.strikeRate(p)}</td></tr>`).join('')}</tbody>`)}</div>
+      <div class="card glass"><h2>🎯 सभी Bowlers का total</h2>${scroll(`
+        <thead><tr><th>Bowler</th><th>Overs</th><th>Runs</th><th>Wkts</th><th>Bowled</th><th>Eco</th></tr></thead>
+        <tbody>${a.stats.bowl.map((p, n) => `<tr class="${n === 0 && a.bowl ? 'on' : ''}"><td class="who"><b>${esc(p.name)}</b><small>${esc(teamName(p.team))}</small></td><td>${R.oversText(p.b)}</td><td>${p.r}</td><td class="runs">${p.w}</td><td>${p.bowled}</td><td>${R.economy(p)}</td></tr>`).join('')}</tbody>`)}</div>
+      <div class="card glass"><h2>Matches</h2>${scroll(`
+        <thead><tr><th>Stage</th><th>Teams</th><th>Score</th><th>Winner</th><th>MoM</th><th>Date</th></tr></thead>
+        <tbody>${series.map((m, n) => `<tr>
+          <td><select class="mini-select" data-stage-for="${n}" aria-label="Match type">${Object.entries(STAGES).map(([k, v]) => `<option value="${k}" ${(m.stage || 'league') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+          <td>${esc(m.teams)}</td><td>${esc(m.score)}</td>
+          <td>${m.data[0].r === m.data[1].r ? `<select class="mini-select" data-tie-for="${n}" aria-label="Tie winner"><option value="">Tie</option>${m.data.map(i => `<option value="${i.bat}" ${m.tieWinner === i.bat ? 'selected' : ''}>${esc(teamName(i.bat))}</option>`).join('')}</select>` : esc(m.winner)}</td>
+          <td>${esc(m.mom)}</td><td>${esc(m.date)}</td></tr>`).join('')}</tbody>`)}</div>
+      <div class="card glass final-results"><h2>Series का Final Result</h2>
+        <div class="awards">
+          ${award('gold', '🏆 WINNER TEAM', teamAward(a.champion), a.champion === null ? '' : 'Grand Final विजेता')}
+          ${award('silver', '🥈 RUNNERS UP', teamAward(a.runner), a.runner === null ? '' : 'Grand Final')}
+          ${award('', '🏏 BEST BATSMAN', player(a.bat), a.bat ? teamOf(a.bat) + batLine(a.bat) : '')}
+          ${award('', '🎯 BEST BOWLER', player(a.bowl), a.bowl ? teamOf(a.bowl) + bowlLine(a.bowl) : '')}
+          ${award('gold wide', '⭐ MAN OF THE SERIES', player(a.mos), a.mos ? teamOf(a.mos) + mosLine(a.mos, a) : '')}
+        </div>
+        <label>Man of the Series किसे दें?<select id="mosPick">
+          <option value="auto" ${a.pick === 'auto' ? 'selected' : ''}>Auto (1 wicket = 20 run)</option>
+          <option value="bat" ${a.pick === 'bat' ? 'selected' : ''}>Best Batsman को</option>
+          <option value="bowl" ${a.pick === 'bowl' ? 'selected' : ''}>Best Bowler को</option>
+        </select></label>
+        <button class="btn danger" data-act="clear-series">Series मिटाएँ</button>
+      </div>`;
+  }
+
+  /* Correcting a saved match's stage or a tied winner is a change to a finished match. */
+  async function editSeries(n, change) {
+    if (await askPassword('Poore ho chuke match me badlav ke liye password daalein.')) {
+      Object.assign(series[n], change);
+      if (match && series[n].id === match.id && change.stage) match.stage = change.stage;
+      save();
+    }
+    render();
   }
 
   /* Only the page on screen is redrawn, which keeps scoring fast. */
@@ -811,7 +880,7 @@
   const pdfHead = label => `
     <header class="pdf-head">
       <img src="${GROUP_LOGO}" alt="">
-      <div><h1>${esc(config.season)} RAJ PREMIER LEAGUE ${esc(config.year)}</h1><p>${label}${match.note ? ' • ' + esc(match.note) : ''}</p></div>
+      <div><h1>${esc(config.season)} RAJ PREMIER LEAGUE ${esc(config.year)}</h1><p>${label}${match.stage && match.stage !== 'league' ? ' • ' + STAGES[match.stage] : ''}${match.note ? ' • ' + esc(match.note) : ''}</p></div>
     </header>`;
 
   /* Page 1: who won, both scores, and the stars of the match. */
@@ -926,7 +995,17 @@
     if (series.length) {
       add('blank');
       add('match', ['📊 Matches', 'Teams', '', 'Score', 'Winner', '', 'Man of the Match']);
-      series.forEach(m => add('row', [m.date, m.teams, '', m.score, m.winner, '', m.mom]));
+      series.forEach(m => add('row', [m.date, m.teams, STAGES[m.stage] || '', m.score, m.winner, '', m.mom]));
+      const a = awards();
+      add('blank');
+      add('result', ['🏆 Series Result']);
+      if (a.champion !== null) {
+        add('total', ['Winner Team', teamName(a.champion)]);
+        add('total', ['Runners Up', teamName(a.runner)]);
+      }
+      if (a.bat) add('row', ['Best Batsman', a.bat.name, teamName(a.bat.team), batLine(a.bat)]);
+      if (a.bowl) add('row', ['Best Bowler', a.bowl.name, teamName(a.bowl.team), bowlLine(a.bowl)]);
+      if (a.mos) add('row', ['Man of the Series', a.mos.name, teamName(a.mos.team), mosLine(a.mos, a)]);
     }
     return rows;
   };
@@ -1051,6 +1130,10 @@
 
   document.addEventListener('change', e => {
     if (e.target.id === 'teamA' || e.target.id === 'teamB') fillBatFirst();
+    if (e.target.id === 'stage') fillStageTeams();
+    if (e.target.id === 'mosPick') { config.mos = e.target.value; save(); render(); }
+    if (e.target.dataset && e.target.dataset.stageFor !== undefined) editSeries(+e.target.dataset.stageFor, { stage: e.target.value });
+    if (e.target.dataset && e.target.dataset.tieFor !== undefined) editSeries(+e.target.dataset.tieFor, { tieWinner: e.target.value === '' ? undefined : +e.target.value });
     if (e.target.id === 'autoBowler' || e.target.id === 'autoBatter') { prefs[e.target.id] = e.target.checked; write('rplPrefs', prefs); }
     if (e.target.id === 'fielder' && manualSheet) manualSheet.fielder = e.target.value;
     if (e.target.matches && e.target.matches('select.post')) onePost(e.target);

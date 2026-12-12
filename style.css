@@ -230,6 +230,26 @@ td.who small { color: var(--muted); font-size: 11px; }
 .mp-bench { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip-btn { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 6px 12px; font-weight: 700; font-size: 13px; cursor: pointer; color: var(--ink); }
 
+/* ---------- series and knockout ---------- */
+.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+.stage-card { background: #fff; border-radius: 14px; padding: 12px 14px; border-top: 5px solid var(--blue); box-shadow: var(--raised); }
+.stage-card.final { border-top-color: var(--gold); }
+.stage-card small { display: block; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+.stage-card > b { display: block; margin-top: 8px; font-size: 15px; color: var(--blue); }
+.stage-team { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 15px; color: var(--muted); }
+.stage-team.won { color: var(--ink); font-weight: 700; }
+.awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+.award { background: linear-gradient(135deg, #0b1730, #16305c); color: #fff; border-radius: 16px; padding: 14px 16px; text-align: center; box-shadow: 0 5px 0 #000a1c; }
+.award.gold { background: linear-gradient(#ffe27a, #ffc400); color: var(--ink); box-shadow: 0 5px 0 #b98a00; }
+.award.silver { background: linear-gradient(#f4f6fa, #cfd6e2); color: var(--ink); box-shadow: 0 5px 0 #9aa5b8; }
+.award.wide { grid-column: 1 / -1; }
+.award small { display: block; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; opacity: .85; }
+.award b { display: block; font-size: 26px; line-height: 1.2; margin: 4px 0; overflow-wrap: anywhere; }
+.award span { font-size: 14px; }
+.final-results label { margin-top: 18px; }
+.final-results .btn.danger { margin-top: 14px; }
+.mini-select { margin: 0; padding: 4px 6px; font-size: 13px; min-width: 110px; }
+
 /* ---------- phone backup ---------- */
 #backupCard h3 { margin: 14px 0 6px; font-size: 15px; }
 .snaps { max-height: 260px; overflow-y: auto; }

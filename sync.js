@@ -233,6 +233,14 @@
     draw();
   });
 
+  /* every 10 seconds: send anything not sent yet, or try to reconnect */
+  setInterval(() => {
+    if (!link || busy || conflict || !navigator.onLine) return;
+    if (!ready) check();
+    else if (link.dirty) push();
+    else status('Sheet up to date ✓ (har 10 sec) • ' + new Date().toLocaleTimeString(), 'ok');
+  }, 10000);
+
   window.addEventListener('rpl-saved', () => {
     if (!link) return;
     changes++;

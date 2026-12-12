@@ -99,3 +99,19 @@ TEST 8: PDF
 ==========================================================
 1. Teams page > "⬇ Sab Teams ka PDF": har team ka squad (role, Captain/VC, Playing XI/bench, Remark).
 2. Result PDF aur Innings PDF me batting aur bowling table ke aakhir me khali "Remark" column hota hai.
+
+==========================================================
+TEST 9: Tournament (Semi Final > Grand Final) aur Series
+==========================================================
+1. Naya Match me "Match Type" apne aap Semi Final 1 aata hai. 1 over ka match poora karein.
+2. Agla match Semi Final 2 aayega (baaki do team apne aap).
+3. Teesra match Grand Final aayega, dono semi final ke winner apne aap chune honge.
+4. Series page: Knockout, Points Table, sab batsman/bowler ka total, aur aakhir me
+   Winner, Runners Up, Best Batsman, Best Bowler, Man of the Series.
+   Man of the Series neeche dropdown se badal sakte hain.
+5. Tie-break niyam:
+   Best Batsman: zyada run > zyada strike rate > zyada (4 + 6).
+   Best Bowler: zyada wicket > kam economy > zyada bowled.
+6. Test ke baad asli tournament se pehle "Series मिटाएँ" dabayein (password lagega).
+
+Auto-save: Google Sheet aur phone ki backup copy har 10 second me update hoti hai.

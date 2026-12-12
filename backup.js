@@ -99,6 +99,22 @@
     timer = setTimeout(() => snapshot().catch(() => {}), 1000);
   });
 
+  /* every 10 seconds the second copy is refreshed, so it is never far behind */
+  let lastCopy = '';
+  async function keepCopy() {
+    const data = collect();
+    if (!hasMatches(data)) return;
+    const text = JSON.stringify(data);
+    if (text !== lastCopy) {
+      await run('meta', 'readwrite', s => s.put({ at: Date.now(), label: window.rplSummary ? window.rplSummary().label : '', data }, 'latest'));
+      lastCopy = text;
+    }
+    lastSaved = new Date().toLocaleTimeString();
+    status();
+  }
+  let lastSaved = '';
+  setInterval(() => keepCopy().catch(() => {}), 10000);
+
   /* ---------- screen ---------- */
   const when = t => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -116,7 +132,8 @@
   }
 
   function status() {
-    const parts = ['Auto-save chalu ✓'];
+    const parts = ['Auto-save chalu ✓ (har 10 sec)'];
+    if (lastSaved) parts.push('Last: ' + lastSaved);
     parts.push(navigator.onLine ? 'Internet: hai' : 'Internet: nahi (data phone me save ho raha hai)');
     if (navigator.serviceWorker && navigator.serviceWorker.controller) parts.push('Offline khulne ke liye taiyar ✓');
     $('backupStatus').textContent = parts.join(' • ');

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
@@ -46,6 +46,7 @@
           <label>Season<select id="season"></select></label>
           <label>Year<input id="year" type="number" min="2020" max="2100"></label>
         </div>
+        <label>Match Type<select id="stage"></select></label>
         <div class="field-row">
           <label>Team A<select id="teamA"></select></label>
           <label>Team B<select id="teamB"></select></label>
@@ -180,10 +181,10 @@
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="printArea"></div>
 
-<script src="engine.js?v=10"></script>
-<script src="app.js?v=10"></script>
-<script src="sync.js?v=10"></script>
-<script src="backup.js?v=10"></script>
+<script src="engine.js?v=11"></script>
+<script src="app.js?v=11"></script>
+<script src="sync.js?v=11"></script>
+<script src="backup.js?v=11"></script>
 <script>
   /* lets the page open without internet after the first visit */
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {

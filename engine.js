@@ -450,6 +450,44 @@
     return m.data.some((inn, k) => inn.done && JSON.stringify(inn) !== JSON.stringify(s.data[k]));
   }
 
+  /* ---- series ---- */
+  /* Team number that won a finished match; a tie uses the winner picked by the organiser. */
+  function matchWinner(entry) {
+    const [a, b] = entry.data || [];
+    if (!a || !b) return null;
+    if (a.r > b.r) return a.bat;
+    if (b.r > a.r) return b.bat;
+    return entry.tieWinner === a.bat || entry.tieWinner === b.bat ? entry.tieWinner : null;
+  }
+
+  /* Totals of every player over all matches, best first.
+     Batsmen: most runs, then higher strike rate, then more fours + sixes.
+     Bowlers: most wickets, then lower economy, then more batsmen bowled. */
+  function seriesStats(series) {
+    const bat = {}, bowl = {};
+    series.forEach(entry => (entry.data || []).forEach(inn => {
+      inn.bats.forEach(p => {
+        if (!p.b && !p.r && !p.out) return;
+        const k = inn.bat + '|' + p.name;
+        const t = bat[k] || (bat[k] = { name: p.name, team: inn.bat, inns: 0, r: 0, b: 0, fours: 0, sixes: 0, hs: 0 });
+        t.inns++; t.r += num(p.r); t.b += num(p.b); t.fours += num(p[4]); t.sixes += num(p[6]); t.hs = Math.max(t.hs, num(p.r));
+      });
+      inn.bowls.forEach(p => {
+        if (!p.b && !p.r && !p.w && !p.wd && !p.nb) return;
+        const k = inn.bowl + '|' + p.name;
+        const t = bowl[k] || (bowl[k] = { name: p.name, team: inn.bowl, b: 0, r: 0, w: 0, bowled: 0 });
+        t.b += num(p.b); t.r += num(p.r); t.w += num(p.w);
+        t.bowled += inn.bats.filter(x => x.how === 'b ' + p.name).length;
+      });
+    }));
+    const rate = t => (t.b ? t.r / t.b : 0);
+    const econ = t => (t.b ? t.r / t.b : Infinity);
+    return {
+      bat: Object.values(bat).sort((x, y) => y.r - x.r || rate(y) - rate(x) || (y.fours + y.sixes) - (x.fours + x.sixes)),
+      bowl: Object.values(bowl).sort((x, y) => y.w - x.w || (econ(x) === econ(y) ? 0 : econ(x) - econ(y)) || y.bowled - x.bowled)
+    };
+  }
+
   /* Best all-round performance across both innings, or null before any ball. */
   function playerOfMatch(m, teamName) {
     const all = {};
@@ -503,7 +541,7 @@
 
   const api = {
     eventBall, eventOver,
-    MAX_WICKETS, maxWickets, addPlayer, setAbsent, renamePlayer, slotPlayed, undoTouchesLocked, emptyInnings, upgradeInnings, cur, oversText, runRate, strikeRate, economy, target, ballsLeft,
+    matchWinner, seriesStats, MAX_WICKETS, maxWickets, addPlayer, setAbsent, renamePlayer, slotPlayed, undoTouchesLocked, emptyInnings, upgradeInnings, cur, oversText, runRate, strikeRate, economy, target, ballsLeft,
     undo, canScore, suggestBowler, delivery, wicket, yetToBat, sendBatter, setOpeners, setBowler,
     replaceBatter, manualSwap, changeExtraRuns, endInnings, startSecondInnings, resultText, playerOfMatch,
     performanceText, plural
