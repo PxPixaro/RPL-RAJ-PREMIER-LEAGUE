@@ -258,34 +258,56 @@ td.who small { color: var(--muted); font-size: 11px; }
 .card.deco { background: rgba(255, 255, 255, .94); border: 1px solid #fff; box-shadow: 0 3px 0 rgba(150, 170, 205, .45), 0 8px 18px rgba(20, 45, 90, .12); padding: 8px 10px 10px; margin-bottom: 8px; border-radius: 16px; }
 .card.deco.legends-card { border-top: 4px solid #7c3aed; }
 .deco h2 { font-size: 15px; text-align: center; }
-/* small fixed-width posters: the whole block fits on one screen */
-.poster-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 84px)); justify-content: center; gap: 8px; margin-top: 6px; }
-#posterLegends .team-poster:first-child { grid-column: 2; }
+/* posters fill the width of the box */
+.poster-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+#posterLegends { grid-template-columns: repeat(2, minmax(0, 190px)); justify-content: center; gap: 16px; }
 .team-poster { margin: 0; text-align: center; }
 .team-poster > div { border-radius: 9px; overflow: hidden; position: relative; border: 2px solid var(--team); box-shadow: 0 3px 8px rgba(0, 0, 0, .22); contain: paint; }
 .team-poster img { display: block; width: 100%; height: auto; aspect-ratio: 1055 / 1491; object-fit: cover; }
-.team-poster figcaption { margin-top: 5px; min-height: 29px; display: flex; align-items: center; justify-content: center; padding: 2px 3px; border-radius: 7px; background: var(--team); color: #fff; font-weight: 700; font-size: 11px; line-height: 1.1; }
+.team-poster figcaption { margin-top: 6px; min-height: 34px; display: flex; align-items: center; justify-content: center; padding: 2px 3px; border-radius: 7px; background: var(--team); color: #fff; font-weight: 700; font-size: 13px; line-height: 1.1; }
 .poster.shine { position: relative; overflow: hidden; }
 /* a band of light that sweeps across now and then; only its position changes */
 .team-poster.shine > div::after, .poster.shine::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 45%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .6), transparent); transform: translateX(-160%) skewX(-18deg); animation: shine 4.5s ease-in-out infinite; animation-delay: var(--d, 0s); will-change: transform; pointer-events: none; }
 @keyframes shine { 0% { transform: translateX(-160%) skewX(-18deg); } 35%, 100% { transform: translateX(330%) skewX(-18deg); } }
 
 /* ---------- bat and ball ---------- */
-.pitch { position: relative; height: 88px; margin-bottom: 8px; border-radius: 16px; overflow: hidden; contain: strict; background: linear-gradient(#0b1730 0%, #16407a 64%, #1f8a4c 64%, #146c3a 100%); box-shadow: 0 3px 0 rgba(150, 170, 205, .45); }
-.pitch-title { position: absolute; top: 5px; left: 0; right: 0; text-align: center; color: #ffc400; font-weight: 700; letter-spacing: 3px; font-size: 11px; }
-.bat { position: absolute; left: 52px; top: 12px; width: 22px; height: 66px; transform-origin: 50% 6%; animation: swing 2.6s infinite; will-change: transform; }
-.flight { position: absolute; left: 74px; right: 40px; top: 40px; height: 0; animation: flight 2.6s linear infinite; will-change: transform; }
-.bounce { width: 34px; animation: bounce 2.6s infinite; will-change: transform; }
-.logo-ball { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 32% 28%, #ff7a70, #c4140c 55%, #6d0703); animation: spin 1.3s linear infinite; position: relative; will-change: transform; }
-.logo-ball::before { content: ""; position: absolute; inset: 2px; border-radius: 50%; border: 1px dashed rgba(255, 255, 255, .8); }
-.logo-ball i { width: 23px; height: 23px; border-radius: 50%; border: 1px solid #fff; background: #000 url(assets/web/group.webp) 50% 22% / 330% no-repeat; position: relative; }
-/* the ball reaches the bat half way through; the bat swings at the same moment */
-@keyframes flight { 0%, 100% { transform: translateX(100%); } 50% { transform: translateX(0); } }
-@keyframes bounce { 0% { transform: translateY(-14px); } 28% { transform: translateY(12px); } 50% { transform: translateY(0); } 72% { transform: translateY(-24px); } 100% { transform: translateY(-14px); } }
-@keyframes swing { 0%, 30% { transform: rotate(38deg); } 50% { transform: rotate(-22deg); } 60% { transform: rotate(-68deg); } 85%, 100% { transform: rotate(38deg); } }
+/* Only position, turning and fading are animated, which stays smooth on any laptop. */
+.pitch { --t: 3s; position: relative; height: 144px; margin-bottom: 8px; border-radius: 16px; overflow: hidden; contain: strict; box-shadow: 0 3px 0 rgba(150, 170, 205, .45);
+  background:
+    radial-gradient(circle at 7% 8%, #fff 0 3px, rgba(255, 255, 255, .55) 7px, transparent 34px),
+    radial-gradient(circle at 93% 8%, #fff 0 3px, rgba(255, 255, 255, .55) 7px, transparent 34px),
+    radial-gradient(circle, rgba(255, 196, 0, .75) 1px, transparent 2px) 0 0 / 11px 9px,
+    linear-gradient(#0b1730, #16407a); }
+.pitch::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: repeating-linear-gradient(90deg, #1f8a4c 0 44px, #1a7a43 44px 88px); border-top: 3px solid #fff; }
+.pitch::before { content: ""; position: absolute; left: 0; right: 0; top: 24px; height: 74px; background: linear-gradient(rgba(11, 23, 48, .85), rgba(11, 23, 48, .35)); }
+.pitch .pitch-title { position: absolute; z-index: 1; top: 5px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 1px 14px; border-radius: 99px; background: #0b1730; color: #ffc400; font-weight: 700; letter-spacing: 3px; font-size: 13px; }
+.pitch .strip { position: absolute; z-index: 1; left: 18px; right: 18px; bottom: 8px; height: 16px; border-radius: 4px; background: #d9b377; }
+.pitch .stumps { position: absolute; z-index: 1; left: 36px; bottom: 16px; width: 30px; height: 52px; }
+.pitch .bat { position: absolute; z-index: 2; left: 78px; top: 34px; width: 30px; height: 90px; transform-origin: 50% 6%; animation: swing var(--t) infinite; will-change: transform; }
+.pitch .flight { position: absolute; z-index: 3; left: 108px; right: 52px; top: 76px; height: 0; animation: flight var(--t) linear infinite; will-change: transform; }
+.pitch .bounce { width: 40px; animation: bounce var(--t) infinite; will-change: transform; }
+.pitch .logo-ball { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 32% 28%, #ff7a70, #c4140c 55%, #6d0703); animation: spin 1s linear infinite; position: relative; will-change: transform; }
+.pitch .logo-ball::before { content: ""; position: absolute; inset: 2px; border-radius: 50%; border: 1px dashed rgba(255, 255, 255, .85); }
+.pitch .logo-ball i { width: 27px; height: 27px; border-radius: 50%; border: 1px solid #fff; background: #000 url(assets/web/group.webp) 50% 22% / 330% no-repeat; position: relative; }
+/* two faded copies follow the ball and look like a tail of fire */
+.pitch .trail { display: block; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle, #ffd54a, #ff6a00 55%, transparent 72%); }
+.pitch .ghost { z-index: 2; }
+.pitch .ghost.g1, .pitch .ghost.g1 .bounce { animation-delay: .06s; }
+.pitch .ghost.g1 .trail { opacity: .65; transform: scale(.85); }
+.pitch .ghost.g2, .pitch .ghost.g2 .bounce { animation-delay: .12s; }
+.pitch .ghost.g2 .trail { opacity: .4; transform: scale(.62); }
+.pitch .impact { position: absolute; z-index: 4; left: 96px; top: 66px; width: 62px; height: 62px; opacity: 0; background: radial-gradient(circle, #fff 0 18%, #ffd000 34%, transparent 62%); animation: impact var(--t) infinite; }
+.pitch .six-pop { position: absolute; z-index: 4; left: 0; right: 0; top: 36px; text-align: center; font-size: 34px; font-weight: 700; color: #ffd000; text-shadow: 0 3px 0 #b3130d; opacity: 0; animation: six var(--t) infinite; }
+/* the ball arrives just before half way, is hit, and flies back high */
+@keyframes flight { 0% { transform: translateX(100%); } 46%, 50% { transform: translateX(0); } 100% { transform: translateX(100%); } }
+@keyframes bounce { 0% { transform: translateY(-34px); } 28% { transform: translateY(26px); } 46%, 50% { transform: translateY(0); } 72% { transform: translateY(-60px); } 100% { transform: translateY(-34px); } }
+@keyframes swing { 0%, 30% { transform: rotate(42deg); } 48% { transform: rotate(-18deg); } 58%, 76% { transform: rotate(-96deg); } 96%, 100% { transform: rotate(42deg); } }
+@keyframes impact { 0%, 45% { opacity: 0; transform: scale(.2); } 50% { opacity: 1; transform: scale(1.1); } 60%, 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes six { 0%, 54% { opacity: 0; transform: scale(.4); } 62% { opacity: 1; transform: scale(1.25); } 68%, 84% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
 @keyframes spin { to { transform: rotate(-360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .bat, .flight, .bounce, .logo-ball, .team-poster.shine > div::after, .poster.shine::after { animation: none; }
+  .pitch .bat, .pitch .flight, .pitch .bounce, .pitch .logo-ball, .pitch .six-pop, .pitch .impact, .team-poster.shine > div::after, .poster.shine::after { animation: none; }
+  .pitch .ghost { display: none; }
 }
 
 /* ---------- phone backup ---------- */
@@ -592,9 +614,14 @@ summary { font-weight: 900; cursor: pointer; }
   .pdf-over div { display: flex; flex-wrap: wrap; gap: 4px; }
   .pdf .ball { min-width: 23px; height: 23px; padding: 0 5px; font-size: 12px; box-shadow: none; border: 1px solid var(--edge); }
   .pdf th.remark, .pdf td.remark { width: 20%; min-width: 80px; border-left: 1px solid var(--edge); }
-  .pdf-squad { break-inside: avoid; margin-bottom: 14px; }
-  .pdf-squad-line { margin: 10px 2px 6px; font-size: 13px; }
-  .pdf-squad td { padding: 3px 6px; font-size: 12.5px; }
+  .pdf-squad { break-inside: avoid; }
+  .pdf-squad ~ .pdf-head { break-before: page; }
+  .pdf-squad-line { margin: 14px 2px 10px; font-size: 17px; }
+  /* tall rows, so the 16 players fill the sheet and there is room to write */
+  .pdf .pdf-squad th { font-size: 13px; padding: 8px; }
+  .pdf .pdf-squad td { height: 45px; padding: 2px 8px; font-size: 16px; }
+  .pdf .pdf-squad td.who b { font-size: 18px; }
+  .pdf .pdf-squad td.runs { font-size: 19px; }
   .pdf-squad td, .pdf-squad th { text-align: left; }
   .pdf-squad tr.z-g td:first-child { box-shadow: inset 4px 0 #19a463; }
   .pdf-squad tr.z-o td:first-child { box-shadow: inset 4px 0 #f08a00; }

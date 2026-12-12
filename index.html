@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
@@ -98,12 +98,23 @@
         <!-- decoration: a bat hitting the Raj Group ball -->
         <div class="pitch" aria-hidden="true">
           <span class="pitch-title">RAJ PREMIER LEAGUE</span>
+          <span class="strip"></span>
+          <svg class="stumps" viewBox="0 0 30 52">
+            <g fill="#f6d28b" stroke="#a8782f" stroke-width="1"><rect x="2" y="4" width="5" height="48" rx="2"/><rect x="12.5" y="4" width="5" height="48" rx="2"/><rect x="23" y="4" width="5" height="48" rx="2"/></g>
+            <path d="M2 3h12M16 3h12" stroke="#e5261f" stroke-width="3" stroke-linecap="round"/>
+          </svg>
           <svg class="bat" viewBox="0 0 40 120">
             <rect x="15" y="0" width="10" height="42" rx="4" fill="#f4f6fa"/>
-            <path d="M15 6h10M15 13h10M15 20h10M15 27h10M15 34h10" stroke="#ffc400" stroke-width="2"/>
-            <path d="M12 40h16l5 10v62c0 4-3 7-7 7H14c-4 0-7-3-7-7V50z" fill="#e8c27a" stroke="#a8782f" stroke-width="2"/>
+            <path d="M15 6h10M15 13h10M15 20h10M15 27h10M15 34h10" stroke="#e5261f" stroke-width="2.5"/>
+            <path d="M12 40h16l5 10v62c0 4-3 7-7 7H14c-4 0-7-3-7-7V50z" fill="#eecb86" stroke="#a8782f" stroke-width="2"/>
             <path d="M20 46v68" stroke="#c99a4c" stroke-width="3"/>
+            <rect x="10" y="66" width="20" height="14" rx="3" fill="#0066b3"/>
+            <text x="20" y="76.5" text-anchor="middle" font-size="9" font-weight="700" fill="#ffc400">RPL</text>
           </svg>
+          <span class="impact"></span>
+          <span class="six-pop">SIX!</span>
+          <div class="flight ghost g2"><div class="bounce"><span class="trail"></span></div></div>
+          <div class="flight ghost g1"><div class="bounce"><span class="trail"></span></div></div>
           <div class="flight"><div class="bounce"><div class="logo-ball"><i></i></div></div></div>
         </div>
         <div class="card deco">
@@ -202,10 +213,10 @@
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="printArea"></div>
 
-<script src="engine.js?v=16"></script>
-<script src="app.js?v=16"></script>
-<script src="sync.js?v=16"></script>
-<script src="backup.js?v=16"></script>
+<script src="engine.js?v=17"></script>
+<script src="app.js?v=17"></script>
+<script src="sync.js?v=17"></script>
+<script src="backup.js?v=17"></script>
 <script>
   /* lets the page open without internet after the first visit */
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {

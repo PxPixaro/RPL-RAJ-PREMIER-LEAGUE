@@ -8,12 +8,12 @@
   /* ---------- saved data ---------- */
   const GROUP_LOGO = 'assets/web/group.webp';
   const DEFAULT_TEAMS = [
-    { name: 'RAJ KINGS XI', color: '#e5261f', logo: 'assets/web/kings.webp?v=2' },
-    { name: 'RAJ ROYALS XI', color: '#0e8f9c', logo: 'assets/web/royals.webp?v=2' },
-    { name: 'RAJ STRIKERS XI', color: '#d99a00', logo: 'assets/web/strikers.webp?v=2' },
-    { name: 'RAJ SUPER XI', color: '#0066b3', logo: 'assets/web/super.webp?v=2' },
-    { name: 'RAJ LEGENDS XI', color: '#7c3aed', logo: 'assets/web/legends.webp?v=3' },
-    { name: 'RAJ LEGENDS ELITE XI', color: '#16408f', logo: 'assets/web/elite.webp?v=2' }
+    { name: 'RAJ KINGS XI', color: '#e5261f', logo: 'assets/web/kings.webp?v=4' },
+    { name: 'RAJ ROYALS XI', color: '#0e8f9c', logo: 'assets/web/royals.webp?v=4' },
+    { name: 'RAJ STRIKERS XI', color: '#d99a00', logo: 'assets/web/strikers.webp?v=4' },
+    { name: 'RAJ SUPER XI', color: '#0066b3', logo: 'assets/web/super.webp?v=4' },
+    { name: 'RAJ LEGENDS XI', color: '#7c3aed', logo: 'assets/web/legends.webp?v=4' },
+    { name: 'RAJ LEGENDS ELITE XI', color: '#16408f', logo: 'assets/web/elite.webp?v=4' }
   ];
   /* 16 per team: 1-11 play (green), 12th (orange), 13-16 bench (red) */
   const SQUAD = 16, XI = 11;
@@ -228,7 +228,7 @@
     $('season').innerHTML = Array.from({ length: 12 }, (_, i) => `<option>RPL-${i + 1}</option>`).join('');
     $('season').value = config.season;
     $('year').value = config.year;
-    $('overs').value = match ? match.overs : 5;
+    $('overs').value = match && !match.complete ? match.overs : 10;
     $('note').value = match?.note || '';
     $('stage').innerHTML = Object.entries(STAGES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
     $('stage').value = match && !match.complete ? match.stage || 'league' : nextStage();
@@ -238,7 +238,7 @@
   /* posters with names: the four tournament teams, and the two Legends teams apart */
   function renderPosters() {
     const card = i => `<figure class="team-poster shine" style="--team:${teams[i].color}; --d:${i * 0.45}s">
-      <div><img src="${esc(teams[i].img.replace('assets/web/', 'assets/web/thumb-'))}" alt="${esc(teams[i].name)}" width="200" height="283" decoding="async"></div>
+      <div><img src="${esc(teams[i].img.replace('assets/web/', 'assets/web/thumb-'))}" alt="${esc(teams[i].name)}" width="330" height="466" decoding="async"></div>
       <figcaption>${esc(teams[i].name)}</figcaption></figure>`;
     $('teamsTitle').textContent = `${config.season} Teams`;
     $('posterTeams').innerHTML = [0, 1, 2, 3].map(card).join('');
@@ -1002,7 +1002,7 @@
       </section>`;
     };
     const head = `<header class="pdf-head"><img src="${GROUP_LOGO}" alt=""><div><h1>${esc(config.season)} RAJ PREMIER LEAGUE ${esc(config.year)}</h1><p>Team Squads</p></div></header>`;
-    printPdf(head + list.map(sheet).join(''), list.length === 1 ? `RPL Squad - ${teams[list[0]].name}` : 'RPL Squads - All Teams');
+    printPdf(list.map(i => head + sheet(i)).join(''), list.length === 1 ? `RPL Squad - ${teams[list[0]].name}` : 'RPL Squads - All Teams');
   }
 
   function inningsPdf(n) {
