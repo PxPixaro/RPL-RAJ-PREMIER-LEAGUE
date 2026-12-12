@@ -238,7 +238,7 @@
   /* posters with names: the four tournament teams, and the two Legends teams apart */
   function renderPosters() {
     const card = i => `<figure class="team-poster shine" style="--team:${teams[i].color}; --d:${i * 0.45}s">
-      <div><img src="${esc(teams[i].img)}" alt="${esc(teams[i].name)}" loading="lazy" decoding="async"></div>
+      <div><img src="${esc(teams[i].img.replace('assets/web/', 'assets/web/thumb-'))}" alt="${esc(teams[i].name)}" width="200" height="283" decoding="async"></div>
       <figcaption>${esc(teams[i].name)}</figcaption></figure>`;
     $('teamsTitle').textContent = `${config.season} Teams`;
     $('posterTeams').innerHTML = [0, 1, 2, 3].map(card).join('');
