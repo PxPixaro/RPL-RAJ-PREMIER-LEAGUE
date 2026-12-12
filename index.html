@@ -3,13 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#eef4ff">
+<meta name="theme-color" content="#0b1730">
 <title>RPL Raj Premier League Scorecard</title>
-<link rel="icon" href="assets/web/group.webp">
+<link rel="icon" href="assets/web/icon-192.png">
+<link rel="apple-touch-icon" href="assets/web/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
@@ -21,6 +23,7 @@
       <h1>RAJ PREMIER LEAGUE</h1>
       <p id="brandSub">Live Cricket Scorecard</p>
     </div>
+    <button type="button" id="syncBadge" class="sync-badge" data-tab="setup" hidden></button>
   </div>
   <nav id="nav">
     <button data-tab="setup"><i>＋</i><span>नया मैच</span></button>
@@ -36,6 +39,7 @@
   <!-- NEW MATCH -->
   <section id="tab-setup" class="tab" hidden>
     <div class="two-col">
+      <div class="col">
       <div class="card glass">
         <h2>नया मैच शुरू करें</h2>
         <div class="field-row">
@@ -53,6 +57,38 @@
         </div>
         <button class="btn primary big" data-act="start-match">मैच शुरू करें ▶</button>
         <button class="btn big" data-act="go-teams">👥 Team और Player के नाम बदलें</button>
+      </div>
+      <div class="card glass" id="sheetCard">
+        <h2>☁ Google Sheet Backup</h2>
+        <p class="muted">Phone band ho jaye ya badal jaye, match wahin se shuru hoga.</p>
+        <p id="sheetStatus" class="sheet-status" role="status"></p>
+        <div id="sheetForm">
+          <label>Web app link<input id="sheetUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+          <label>Password (jo script me likha)<input id="sheetPassword" type="password" autocomplete="off"></label>
+          <button type="button" class="btn blue big" id="sheetConnect">Sheet Connect करें</button>
+          <p class="muted"><a href="https://github.com/PxPixaro/RPL-RAJ-PREMIER-LEAGUE/blob/main/google-sheet-script.gs" target="_blank" rel="noopener">Apps Script ka code yahan se copy karein</a></p>
+        </div>
+        <div id="sheetLinked">
+          <div id="sheetConflict">
+            <button type="button" class="btn primary big" id="sheetTake">⬇ Sheet wala data lo</button>
+            <button type="button" class="btn big" id="sheetSend">⬆ Is phone ka data Sheet me bhejo</button>
+          </div>
+          <button type="button" class="btn big" id="sheetNow">अभी Save करें</button>
+          <button type="button" class="btn danger big" id="sheetOff">Disconnect</button>
+        </div>
+      </div>
+      <div class="card glass" id="backupCard">
+        <h2>💾 Phone me Auto Backup</h2>
+        <p class="muted">Bina internet ke bhi chalta hai. Har over, wicket aur innings par session apne aap save hota hai.</p>
+        <p id="backupStatus" class="sheet-status" role="status"></p>
+        <h3>Purane sessions</h3>
+        <div id="backupList" class="snaps"></div>
+        <div class="field-row">
+          <button type="button" class="btn big" id="backupDownload">⬇ Backup file download</button>
+          <label class="btn big file-btn">⬆ File se restore<input type="file" id="backupFile" accept=".json,application/json" hidden></label>
+        </div>
+        <p class="muted">Backup file WhatsApp se bhej kar kisi bhi dusre phone par bhi restore kar sakte hain.</p>
+      </div>
       </div>
       <div class="card glass poster">
         <img src="assets/web/poster.webp" alt="RPL Poster" width="720" height="1019" loading="lazy" decoding="async">
@@ -133,7 +169,15 @@
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="printArea"></div>
 
-<script src="engine.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="engine.js?v=8"></script>
+<script src="app.js?v=8"></script>
+<script src="sync.js?v=8"></script>
+<script src="backup.js?v=8"></script>
+<script>
+  /* lets the page open without internet after the first visit */
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+</script>
 </body>
 </html>

@@ -21,7 +21,11 @@
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; }
   }
   function write(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      if (key !== 'rplPrefs') window.dispatchEvent(new Event('rpl-saved')); /* picked up by sync.js */
+      return true;
+    }
     catch (e) { toast('Browser की storage भर गई है, data save नहीं हुआ।'); return false; }
   }
 
@@ -174,7 +178,7 @@
   function renderOver(i) {
     const o = i.overLog.at(-1);
     const live = o && !o.done ? o : null;
-    const previous = i.overLog.filter(x => x.done).slice(-3).reverse();
+    const previous = i.overLog.filter(x => x.done).reverse(); /* every over, newest first */
     const box = (title, runs, list, cls) => `
       <div class="over-box ${cls}">
         <div class="over-box-head"><b>${title}</b><span>${runs}</span></div>
@@ -183,6 +187,18 @@
     $('thisOver').innerHTML =
       box(live ? `इस over • Over ${live.no} • ${esc(i.bowls[live.bowler].name)}` : 'इस over', live ? R.plural(live.runs, 'run') : '', live ? balls(live.balls) : '<span class="muted">नया over</span>', 'live') +
       previous.map(p => box(`Over ${p.no} • ${esc(i.bowls[p.bowler].name)}`, R.plural(p.runs, 'run'), balls(p.balls), 'old')).join('');
+    fitOvers();
+  }
+
+  /* Show 3 overs (2 on a phone); the older ones are reached by scrolling inside this area. */
+  function fitOvers() {
+    const area = $('thisOver');
+    const visible = window.matchMedia('(max-width: 820px)').matches ? 2 : 3;
+    const last = area.children[visible - 1];
+    const more = area.children.length > visible;
+    area.classList.toggle('scrolls', more);
+    area.style.maxHeight = more ? (last.offsetTop + last.offsetHeight + 8) + 'px' : '';
+    area.scrollTop = 0;
   }
 
   /* Shown right after a wide / no ball: each tap on + adds one more run. */
@@ -655,6 +671,43 @@
     const innings = pdfInnings(0) + (match.innings === 1 ? pdfInnings(1) : '');
     printPdf(pdfHead('Match Result') + pdfSummary() + innings, `RPL Result - ${teamName(match.data[0].bat)} vs ${teamName(match.data[1].bat)}`);
   }
+
+  /* ---------- short description of the match, used for the local snapshots ---------- */
+  window.rplSummary = () => {
+    if (!match) return { label: series.length ? `${series.length} match poore` : '', key: 'series' + series.length };
+    const i = R.cur(match);
+    const label = `${teamName(i.bat)} ${i.r}/${i.w} (${R.oversText(i.balls)} ov) • Innings ${match.innings + 1}${match.complete ? ' • Result' : ''}`;
+    return { label, key: [match.id, match.innings, Math.floor(i.balls / 6), i.w, match.complete, i.done].join('|') };
+  };
+
+  /* ---------- readable copy for the Google Sheet ---------- */
+  /* Each row is [style, cells, team colour]; the script paints it to match the site. */
+  window.rplSheetRows = () => {
+    const rows = [];
+    const add = (style, cells, color) => rows.push([style, cells || [], color || '']);
+    add('title', ['🏏 RAJ PREMIER LEAGUE']);
+    add('sub', [`${config.season} • ${config.year}${match?.note ? ' • ' + match.note : ''}`]);
+    add('blank');
+    if (match) {
+      add('result', [(match.complete ? '🏆 ' : '') + R.resultText(match, teamName)]);
+      match.data.forEach((i, n) => {
+        if (!i.started) return;
+        add('blank');
+        add('team', [`INNINGS ${n + 1} • ${teamName(i.bat)}`, '', '', '', '', `${i.r}/${i.w}`, `${R.oversText(i.balls)} ov`], teams[i.bat].color);
+        add('bat', ['🏏 Batsman', 'Runs', 'Balls', '4s', '6s', 'Strike Rate', 'Status']);
+        i.bats.filter(p => p.order).sort((a, b) => a.order - b.order).forEach(p => add('row', [p.name, p.r, p.b, p[4], p[6], R.strikeRate(p), p.out ? p.how : 'not out']));
+        add('total', [`Total (Extras ${i.extras})`, i.r, i.balls, '', '', 'RR ' + R.runRate(i), `${i.w} wickets`]);
+        add('bowl', ['🎯 Bowler', 'Overs', 'Runs', 'Wickets', 'Wide', 'No Ball', 'Economy']);
+        i.bowls.filter(p => p.b || p.r).forEach(p => add('row', [p.name, R.oversText(p.b), p.r, p.w, p.wd, p.nb, R.economy(p)]));
+      });
+    }
+    if (series.length) {
+      add('blank');
+      add('match', ['📊 Matches', 'Teams', '', 'Score', 'Winner', '', 'Man of the Match']);
+      series.forEach(m => add('row', [m.date, m.teams, '', m.score, m.winner, '', m.mom]));
+    }
+    return rows;
+  };
 
   /* ---------- actions ---------- */
   /* Runs one scoring change, then saves and redraws. */

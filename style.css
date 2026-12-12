@@ -168,7 +168,28 @@ td.who small { color: var(--muted); font-size: 11px; }
 .partner { font-size: 12px; color: var(--muted); padding: 8px 6px 12px; }
 .line { font-size: 13px; margin-top: 8px; }
 
+/* ---------- Google Sheet backup ---------- */
+.sheet-status { margin-top: 10px; font-weight: 700; font-size: 14px; color: var(--muted); }
+.sheet-status.ok { color: var(--green); }
+.sheet-status.bad { color: var(--red); }
+#sheetCard a { color: var(--blue); font-weight: 700; }
+.sync-badge { border: 0; border-radius: 99px; padding: 6px 10px; font-weight: 700; font-size: 12px; background: #eef2f9; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.sync-badge.ok { background: #e0f5ec; color: var(--green); }
+.sync-badge.bad { background: #fde5e4; color: var(--red); }
+
+/* ---------- phone backup ---------- */
+#backupCard h3 { margin: 14px 0 6px; font-size: 15px; }
+.snaps { max-height: 260px; overflow-y: auto; }
+.snap { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; margin-bottom: 8px; background: #fff; border-radius: 12px; box-shadow: var(--raised); }
+.snap b { display: block; font-size: 14px; }
+.snap small { color: var(--muted); font-size: 12px; font-weight: 700; }
+.snap .btn { padding: 8px 12px; }
+.file-btn { display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
+.notice.recover { margin-bottom: 12px; }
+
 /* ---------- one box per over ---------- */
+#thisOver { position: relative; }
+#thisOver.scrolls { overflow-y: auto; overscroll-behavior: contain; padding-right: 8px; margin-bottom: 12px; scrollbar-width: thin; scrollbar-color: var(--blue) rgba(15, 35, 70, .10); }
 .over-box { background: linear-gradient(#fff, #f3f7ff); border: 1px solid #fff; border-radius: 16px; padding: 10px 12px; margin-bottom: 12px; box-shadow: var(--raised); }
 .over-box.live { border: 2px solid var(--blue); }
 .over-box-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 8px; }
@@ -381,7 +402,6 @@ summary { font-weight: 900; cursor: pointer; }
   .over-box { padding: 6px 10px; margin-bottom: 8px; }
   .over-box-head { margin-bottom: 4px; font-size: 12px; }
   .over-box .ball { min-width: 27px; height: 27px; font-size: 12px; }
-  .over-box.old { display: none; }
   .pad { gap: 6px; }
   .key { height: 50px; font-size: 21px; border-radius: 12px; }
   .key.extra { height: 40px; font-size: 13px; }

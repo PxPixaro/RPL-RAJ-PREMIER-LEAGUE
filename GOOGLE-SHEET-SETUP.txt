@@ -1,0 +1,16 @@
+Google Sheet connect karne ke steps (sirf ek baar)
+
+1. sheets.new kholein aur sheet ka naam "RPL Score" rakhein.
+2. Menu me Extensions > Apps Script kholein.
+3. Wahan ka purana code hata kar google-sheet-script.gs ka poora code paste karein.
+4. Code me 'CHANGE-ME' ki jagah apna password likhein, phir Save dabayein.
+5. Deploy > New deployment > gear icon > Web app chunein.
+   Execute as: Me
+   Who has access: Anyone
+6. Deploy dabayein aur Google jo permission maange wo Allow karein.
+7. Web app URL copy karein (/exec par khatam hota hai).
+8. RPL site par "Naya Match" page > Google Sheet Backup me link aur password daal kar Connect karein.
+
+Dusre phone par bhi wahi link aur password daalein, match wahin se chalu ho jayega.
+Link aur password kisi ke saath share na karein.
+Script ka code badlein to Deploy > Manage deployments > Edit > New version karein.
