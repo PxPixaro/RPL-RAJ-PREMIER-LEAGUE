@@ -12,8 +12,8 @@
     { name: 'RAJ ROYALS XI', color: '#0e8f9c', logo: 'assets/web/royals.webp?v=2' },
     { name: 'RAJ STRIKERS XI', color: '#d99a00', logo: 'assets/web/strikers.webp?v=2' },
     { name: 'RAJ SUPER XI', color: '#0066b3', logo: 'assets/web/super.webp?v=2' },
-    { name: 'RAJ LEGENDS XI', color: '#7c3aed', logo: GROUP_LOGO },
-    { name: 'RAJ LEGENDS ELITE XI', color: '#0f172a', logo: GROUP_LOGO }
+    { name: 'RAJ LEGENDS XI', color: '#7c3aed', logo: 'assets/web/legends.webp?v=2' },
+    { name: 'RAJ LEGENDS ELITE XI', color: '#16408f', logo: 'assets/web/elite.webp?v=2' }
   ];
   /* 16 per team: 1-11 play (green), 12th (orange), 13-16 bench (red) */
   const SQUAD = 16, XI = 11;
@@ -97,6 +97,70 @@
     };
     if (at >= 0) series[at] = entry; else series.push(entry);
   }
+
+  /* ---------- password lock for finished innings ---------- */
+  /* Only a fingerprint (SHA-256) of the password is kept in the code, never the password itself.
+     This keeps honest mistakes out; anyone who knows web tools can still get around it. */
+  const LOCK_HASH = 'c124b24bd584ee64c341c2d69d47859f14858ac10249ecade17a0c272050ea24';
+  function sha256(text) {
+    const bytes = Array.from(new TextEncoder().encode(text));
+    const primes = [];
+    for (let n = 2; primes.length < 64; n++) if (primes.every(p => n % p)) primes.push(n);
+    const frac = x => Math.floor((x - Math.floor(x)) * 4294967296) >>> 0;
+    const K = primes.map(p => frac(Math.cbrt(p)));
+    const H = primes.slice(0, 8).map(p => frac(Math.sqrt(p)));
+    const bits = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    for (let s = 56; s >= 0; s -= 8) bytes.push(s >= 32 ? Math.floor(bits / 4294967296) >>> (s - 32) & 255 : bits >>> s & 255);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let o = 0; o < bytes.length; o += 64) {
+      const w = [];
+      for (let i = 0; i < 16; i++) w[i] = (bytes[o + 4 * i] << 24) | (bytes[o + 4 * i + 1] << 16) | (bytes[o + 4 * i + 2] << 8) | bytes[o + 4 * i + 3];
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+        const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      [a, b, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) | 0; });
+    }
+    return H.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+
+  let unlockedUntil = 0;
+  /* Asks for the password. Once it is right, the next 2 minutes need no second question. */
+  function askPassword(why) {
+    if (Date.now() < unlockedUntil) return Promise.resolve(true);
+    return new Promise(resolve => {
+      const box = $('pwModal'), input = $('pwInput');
+      $('pwWhy').textContent = why;
+      $('pwError').hidden = true;
+      input.value = '';
+      box.hidden = false;
+      input.focus();
+      const done = ok => {
+        box.hidden = true;
+        $('pwOk').onclick = $('pwCancel').onclick = input.onkeydown = null;
+        resolve(ok);
+      };
+      const check = () => {
+        if (sha256(input.value) === LOCK_HASH) { unlockedUntil = Date.now() + 120000; done(true); }
+        else { $('pwError').hidden = false; input.select(); }
+      };
+      $('pwOk').onclick = check;
+      $('pwCancel').onclick = () => done(false);
+      input.onkeydown = e => { if (e.key === 'Enter') check(); else if (e.key === 'Escape') done(false); };
+    });
+  }
+  /* finished innings or saved matches exist -> changing them needs the password */
+  window.rplAskPassword = askPassword;
+  window.rplNeedsPassword = () => !!(match && match.data.some(i => i.done)) || series.length > 0;
 
   /* ---------- small UI helpers ---------- */
   let toastTimer;
@@ -183,7 +247,7 @@
       <div class="hero-top">
         ${logo(i.bat, 'hero-logo')}
         <div class="hero-team"><b>${esc(teamName(i.bat))}</b><span>vs ${esc(teamName(i.bowl))}</span></div>
-        <span class="badge ${match.complete ? 'done' : ''}">${match.complete ? 'RESULT' : '● LIVE'}</span>
+        <span class="badge ${match.complete ? 'done' : i.done ? 'locked' : ''}">${match.complete ? 'RESULT' : i.done ? '🔒 INNINGS LOCKED' : '● LIVE'}</span>
       </div>
       <div class="hero-score">
         <strong>${i.r}<em>/${i.w}</em></strong>
@@ -226,8 +290,8 @@
   /* Shown right after a wide / no ball: each tap on + adds one more run. */
   function renderExtraBar(i) {
     const e = i.lastExtra;
-    $('extraBar').hidden = !e;
-    if (!e) return;
+    $('extraBar').hidden = !e || i.done;
+    if (!e || i.done) return;
     const name = e.type === 'wd' ? 'Wide' : 'No Ball';
     $('extraBar').innerHTML = `
       <span><b>${name}: ${e.runs + 1} run</b><small>और run मिले तो + दबाएँ</small></span>
@@ -336,27 +400,33 @@
   }
 
   /* ---------- full scorecard ---------- */
-  function battingTable(i) {
+  function battingTable(i, remark) {
     const batted = i.bats.map((p, x) => ({ p, x })).filter(o => o.p.order).sort((a, b) => a.p.order - b.p.order);
-    const waiting = i.bats.filter(p => !p.order).map(p => p.name);
+    const waiting = i.bats.filter(p => !p.order && !p.absent).map(p => p.name);
+    const absent = i.bats.filter(p => p.absent && !p.order).map(p => p.name);
     const ex = i.ex;
+    const rm = remark ? '<th class="remark">Remark</th>' : '';
+    const rmCell = remark ? '<td class="remark"></td>' : '';
     return `<div class="table-wrap"><table>
-      <thead><tr><th>Batsman</th><th>R</th><th>B</th><th>0s</th><th>1s</th><th>2s</th><th>3s</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
+      <thead><tr><th>Batsman</th><th>R</th><th>B</th><th>0s</th><th>1s</th><th>2s</th><th>3s</th><th>4s</th><th>6s</th><th>SR</th>${rm}</tr></thead>
       <tbody>${batted.map(({ p, x }) => `<tr class="${!p.out && !i.done && (x === i.striker || x === i.non) ? 'on' : ''}">
         <td class="who"><b>${esc(p.name)}${!p.out && !i.done && x === i.striker ? ' *' : ''}${tags(p)}</b><small>${p.out ? esc(p.how) : 'not out'}</small></td>
-        <td class="runs">${p.r}</td><td>${p.b}</td><td>${p.dot}</td><td>${p[1]}</td><td>${p[2]}</td><td>${p[3]}</td><td>${p[4]}</td><td>${p[6]}</td><td>${R.strikeRate(p)}</td></tr>`).join('') || '<tr><td colspan="10">अभी batting शुरू नहीं हुई</td></tr>'}
+        <td class="runs">${p.r}</td><td>${p.b}</td><td>${p.dot}</td><td>${p[1]}</td><td>${p[2]}</td><td>${p[3]}</td><td>${p[4]}</td><td>${p[6]}</td><td>${R.strikeRate(p)}</td>${rmCell}</tr>`).join('') || '<tr><td colspan="11">अभी batting शुरू नहीं हुई</td></tr>'}
       </tbody></table></div>
       <p class="line"><b>Extras ${i.extras}</b> (Wd ${ex.wd}, Nb ${ex.nb}, B ${ex.b}, Lb ${ex.lb})</p>
       <p class="line"><b>Total ${i.r}/${i.w}</b> in ${R.oversText(i.balls)} overs • Run Rate ${R.runRate(i)}</p>
       ${waiting.length && batted.length ? `<p class="line muted">${i.done ? 'Did not bat' : 'Yet to bat'}: ${waiting.map(esc).join(', ')}</p>` : ''}
+      ${absent.length ? `<p class="line muted">Absent: ${absent.map(esc).join(', ')}</p>` : ''}
       ${i.fow.length ? `<p class="line muted">Fall of wickets: ${i.fow.map(f => `${f.r}/${f.w} (${esc(f.name)}, ${f.over})`).join(' • ')}</p>` : ''}`;
   }
 
-  function bowlingTable(i) {
+  function bowlingTable(i, remark) {
     const used = i.bowls.filter(p => p.b || p.r || p.w || p.wd || p.nb);
+    const rm = remark ? '<th class="remark">Remark</th>' : '';
+    const rmCell = remark ? '<td class="remark"></td>' : '';
     return `<div class="table-wrap"><table>
-      <thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>0s</th><th>Wd</th><th>Nb</th><th>Eco</th><th>Avg</th></tr></thead>
-      <tbody>${used.map(p => `<tr><td class="who"><b>${esc(p.name)}${tags(p)}</b></td><td>${R.oversText(p.b)}</td><td>${p.m}</td><td>${p.r}</td><td class="runs">${p.w}</td><td>${p.dot}</td><td>${p.wd}</td><td>${p.nb}</td><td>${R.economy(p)}</td><td>${p.w ? (p.r / p.w).toFixed(2) : '-'}</td></tr>`).join('') || '<tr><td colspan="10">अभी bowling शुरू नहीं हुई</td></tr>'}
+      <thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>0s</th><th>Wd</th><th>Nb</th><th>Eco</th><th>Avg</th>${rm}</tr></thead>
+      <tbody>${used.map(p => `<tr><td class="who"><b>${esc(p.name)}${tags(p)}</b></td><td>${R.oversText(p.b)}</td><td>${p.m}</td><td>${p.r}</td><td class="runs">${p.w}</td><td>${p.dot}</td><td>${p.wd}</td><td>${p.nb}</td><td>${R.economy(p)}</td><td>${p.w ? (p.r / p.w).toFixed(2) : '-'}</td>${rmCell}</tr>`).join('') || '<tr><td colspan="11">अभी bowling शुरू नहीं हुई</td></tr>'}
       </tbody></table></div>`;
   }
 
@@ -375,7 +445,7 @@
   function inningsHtml(n) {
     const i = match.data[n];
     return `<section class="card glass innings">
-      <div class="innings-head">${logo(i.bat, 'mid-logo')}<div><small>INNINGS ${n + 1}</small><h2>${esc(teamName(i.bat))}</h2></div><div class="innings-score">${i.r}/${i.w}<small>${R.oversText(i.balls)} ov</small></div></div>
+      <div class="innings-head">${logo(i.bat, 'mid-logo')}<div><small>INNINGS ${n + 1}${i.done ? ' • 🔒 Locked' : ''}</small><h2>${esc(teamName(i.bat))}</h2></div><div class="innings-score">${i.r}/${i.w}<small>${R.oversText(i.balls)} ov</small></div></div>
       ${bestOf(i)}
       <h3>Batting</h3>${battingTable(i)}
       <h3>Bowling — ${esc(teamName(i.bowl))}</h3>${bowlingTable(i)}
@@ -499,6 +569,7 @@
         ${swapPick && swapPick.t === i ? `<p class="swap-hint">Player ${swapPick.s + 1} chuna hai. Ab ${swapPick.s < XI ? 'neeche 🟠 / 🔴 me se jis player ko laana hai uska' : 'upar 🟢 Playing XI me se jis player ki jagah laani hai uska'} <b>Swipe</b> dabayein.</p>` : ''}
         <div class="roster">${t.players.map((_, s) => slotRow(t, i, s)).join('')}</div>
         <label>Logo बदलें<input id="tl${i}" type="file" accept="image/*"></label>
+        <button type="button" class="btn" data-team-pdf="${i}">⬇ इस team का PDF</button>
       </div>`).join('');
   }
 
@@ -547,6 +618,7 @@
   function applyRosterToMatch() {
     if (!match || match.complete) return;
     match.data.forEach(inn => {
+      if (inn.done) return; /* finished innings are locked */
       inn.bats.forEach((p, x) => {
         const played = p.order || p.b || p.r || p.out;
         if (!played) p.name = teams[inn.bat].players[x];
@@ -608,7 +680,7 @@
 
   function bowlerList(i, selected) {
     const blocked = i.balls % 6 === 0 ? i.lastBowler : -1;
-    const order = i.bowls.map((p, x) => x).sort((a, b) => (i.bowls[b].b > 0) - (i.bowls[a].b > 0));
+    const order = i.bowls.map((p, x) => x).filter(x => !i.bowls[x].absent).sort((a, b) => (i.bowls[b].b > 0) - (i.bowls[a].b > 0));
     return `<div class="pick-list">${order.map(x => {
       const p = i.bowls[x];
       const figures = p.b || p.r ? `${R.oversText(p.b)} ov • ${p.r} run • ${p.w} wkt` : 'अभी bowling नहीं की';
@@ -616,18 +688,48 @@
     }).join('')}</div>`;
   }
 
+  /* Extra person, or someone who did not come, for one team of this match. */
+  function playersSheet() {
+    const section = team => {
+      const inn = match.data.find(x => x.bat === team);
+      const names = new Set(inn.bats.map(p => p.name));
+      const bench = teams[team].players.slice(XI).map((name, k) => ({ name, k: XI + k })).filter(o => !names.has(o.name));
+      return `<div class="mp-team">
+        <h3>${esc(teamName(team))}</h3>
+        ${inn.bats.map((p, x) => {
+          const played = R.slotPlayed(match, team, x);
+          return `<div class="mp-row ${p.absent ? 'absent' : ''}">
+            <input value="${esc(p.name)}" data-mp-name="${team}:${x}" ${played ? 'disabled' : ''} aria-label="Player ${x + 1}">
+            ${played ? '<small>खेल चुका</small>' : `<label class="mp-abs"><input type="checkbox" data-mp-abs="${team}:${x}" ${p.absent ? 'checked' : ''}> नहीं आया</label>`}
+          </div>`;
+        }).join('')}
+        <div class="mp-add">
+          <input id="mpName${team}" placeholder="नया player का नाम" autocomplete="off">
+          <select id="mpRole${team}">${ROLES.map(r => `<option>${r}</option>`).join('')}</select>
+          <button type="button" class="btn primary" data-mp-add="${team}">➕ Add</button>
+        </div>
+        ${bench.length ? `<p class="muted">Bench से लाएँ:</p><div class="mp-bench">${bench.map(o => `<button type="button" class="chip-btn" data-mp-bench="${team}:${o.k}">+ ${esc(o.name)}</button>`).join('')}</div>` : ''}
+      </div>`;
+    };
+    const t = [match.data[0].bat, match.data[0].bowl];
+    return { key: 'm', close: true, html: `<h2>👥 Match ke Players</h2><p class="muted">जो खेल चुका है उसका नाम नहीं बदल सकते। जो नहीं आया उस पर ✔ लगाएँ, वह किसी list में नहीं आएगा।</p>${section(t[0])}${section(t[1])}` };
+  }
+
   function sheetContent() {
     if (!match || tabName !== 'score') return null;
+    if (manualSheet && manualSheet.type === 'players') return playersSheet();
     const i = R.cur(match);
-    const all = i.bats.map((p, x) => x);
+    const all = i.bats.map((p, x) => x).filter(x => !i.bats[x].absent);
+    const allBowlers = i.bowls.map((p, x) => x).filter(x => !i.bowls[x].absent);
 
     if (!i.started && !i.done) {
       return { key: 'open' + match.innings, html: `
         <h2>${match.innings ? 'दूसरी' : 'पहली'} Innings — कौन खेलेगा?</h2>
         <p class="muted">${esc(teamName(i.bat))} batting${match.innings ? ` • Target ${R.target(match)}` : ''}</p>
-        <label>Striker (पहली ball खेलेगा)<select id="oStriker">${playerOptions(i.bats, all, 0)}</select></label>
-        <label>Non-Striker<select id="oNon">${playerOptions(i.bats, all, 1)}</select></label>
-        <label>पहला Bowler — ${esc(teamName(i.bowl))}<select id="oBowler">${playerOptions(i.bowls, i.bowls.map((p, x) => x), 0)}</select></label>
+        <label>Striker (पहली ball खेलेगा)<select id="oStriker">${playerOptions(i.bats, all, all[0])}</select></label>
+        <label>Non-Striker<select id="oNon">${playerOptions(i.bats, all, all[1])}</select></label>
+        <label>पहला Bowler — ${esc(teamName(i.bowl))}<select id="oBowler">${playerOptions(i.bowls, allBowlers, allBowlers[0])}</select></label>
+        <button class="btn" data-act="match-players">👥 Players badlein / extra add karein</button>
         <button class="btn primary big" data-act="confirm-openers">खेल शुरू करें ▶</button>` };
     }
     if (i.askBatter) {
@@ -679,7 +781,7 @@
         ${seg('who', [['striker', i.bats[i.striker].name], ['non', i.bats[i.non].name]])}
         <p class="muted">Out होने से पहले कितने run पूरे हुए?</p>
         ${seg('runs', [[0, '0'], [1, '1'], [2, '2'], [3, '3']])}` : ''}
-      ${needsFielder ? `<label>${w.kind === 'stumped' ? 'Wicket keeper' : 'Fielder'}<select id="fielder"><option value="">— चुनें —</option>${i.bowls.map(p => `<option ${p.name === w.fielder ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>` : ''}
+      ${needsFielder ? `<label>${w.kind === 'stumped' ? 'Wicket keeper' : 'Fielder'}<select id="fielder"><option value="">— चुनें —</option>${i.bowls.filter(p => !p.absent).map(p => `<option ${p.name === w.fielder ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>` : ''}
       <button class="btn danger big" data-act="confirm-wicket">OUT पक्का करें</button>` };
   }
 
@@ -748,11 +850,38 @@
         </div>
         <div class="pdf-tiles">${tiles.map(t => `<div><small>${t[0]}</small><b>${t[1]}</b></div>`).join('')}</div>
         ${bestOf(i)}
-        <div class="pdf-box bat"><h3>🏏 BATTING — ${esc(teamName(i.bat))}</h3>${battingTable(i)}</div>
-        <div class="pdf-box bowl"><h3>🎯 BOWLING — ${esc(teamName(i.bowl))}</h3>${bowlingTable(i)}</div>
+        <div class="pdf-box bat"><h3>🏏 BATTING — ${esc(teamName(i.bat))}</h3>${battingTable(i, true)}</div>
+        <div class="pdf-box bowl"><h3>🎯 BOWLING — ${esc(teamName(i.bowl))}</h3>${bowlingTable(i, true)}</div>
         ${i.overLog.length ? `<h3 class="pdf-title">Over by Over</h3><div class="pdf-overs">${i.overLog.map(o => `
           <div class="pdf-over"><p><b>Over ${o.no} • ${esc(i.bowls[o.bowler].name)}</b><span>${R.plural(o.runs, 'run')}</span></p><div>${balls(o.balls)}</div></div>`).join('')}</div>` : ''}
       </section>`;
+  }
+
+  /* Squad sheets: every player with role, post and status, plus a blank Remark column. */
+  function squadPdf(list) {
+    collectEditor(); /* include names typed but not yet saved */
+    const status = s => (s < XI ? 'Playing XI' : s === XI ? '12th Player' : 'Bench');
+    const sheet = i => {
+      const t = teams[i];
+      const find = post => { const s = t.meta.findIndex(m => m.post === post); return s >= 0 ? t.players[s] : '—'; };
+      const wk = t.players.filter((n, s) => t.meta[s].role === 'Wicket Keeper').join(', ') || '—';
+      return `<section class="pdf-squad" style="--team:${t.color}">
+        <div class="pdf-band">${logo(i, 'pdf-band-logo')}<div><small>SQUAD • ${esc(config.season)} ${esc(config.year)}</small><h2>${esc(t.name)}</h2></div></div>
+        <p class="pdf-squad-line"><b>Captain:</b> ${esc(find('C'))} &nbsp;•&nbsp; <b>Vice Captain:</b> ${esc(find('VC'))} &nbsp;•&nbsp; <b>Wicket Keeper:</b> ${esc(wk)}</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>#</th><th>Player</th><th>Role</th><th>Post</th><th>Status</th><th class="remark">Remark</th></tr></thead>
+          <tbody>${t.players.map((name, s) => `<tr class="z-${zone(s)}">
+            <td class="runs">${s + 1}</td>
+            <td class="who"><b>${esc(name)}</b></td>
+            <td>${esc(t.meta[s].role)}</td>
+            <td>${t.meta[s].post === 'C' ? 'Captain' : t.meta[s].post === 'VC' ? 'Vice Captain' : '—'}</td>
+            <td>${status(s)}${t.meta[s].sub ? ' • <b class="sub-text">SUB (swipe)</b>' : ''}</td>
+            <td class="remark"></td></tr>`).join('')}
+          </tbody></table></div>
+      </section>`;
+    };
+    const head = `<header class="pdf-head"><img src="${GROUP_LOGO}" alt=""><div><h1>${esc(config.season)} RAJ PREMIER LEAGUE ${esc(config.year)}</h1><p>Team Squads</p></div></header>`;
+    printPdf(head + list.map(sheet).join(''), list.length === 1 ? `RPL Squad - ${teams[list[0]].name}` : 'RPL Squads - All Teams');
   }
 
   function inningsPdf(n) {
@@ -824,7 +953,13 @@
     'go-teams': () => showTab('teams'),
     'go-result': () => showTab('result'),
     'save-teams': saveTeams,
-    undo() { if (match && !apply(R.undo(match))) toast('Undo करने को कुछ नहीं है'); },
+    async undo() {
+      if (!match) return;
+      if (R.undoTouchesLocked(match) && !(await askPassword('Finish ho chuki innings me badlav ke liye password daalein.'))) return;
+      if (!apply(R.undo(match))) toast('Undo करने को कुछ नहीं है');
+    },
+    'teams-pdf'() { squadPdf(teams.map((t, i) => i)); },
+    'match-players'() { manualSheet = { type: 'players' }; renderSheet(); },
     swap() { apply(R.manualSwap(match)); },
     wicket() { manualSheet = { type: 'wicket', kind: 'bowled', ball: 'legal', who: 'striker', runs: 0, fielder: '' }; renderSheet(); },
     'change-bowler'() {
@@ -852,8 +987,10 @@
       if (!match || R.cur(match).done) return;
       if (confirm('यह innings अभी खत्म करें?')) apply(R.endInnings(match));
     },
-    reset() {
-      if (!match || !confirm('चालू मैच पूरा मिट जाएगा। पक्का?')) return;
+    async reset() {
+      if (!match) return;
+      if (match.data.some(i => i.done) && !(await askPassword('Match me finish ho chuki innings hai. Reset ke liye password daalein.'))) return;
+      if (!confirm('चालू मैच पूरा मिट जाएगा। पक्का?')) return;
       if (!match.complete) series = series.filter(s => s.id !== match.id);
       match = null;
       save();
@@ -862,7 +999,8 @@
     'innings-pdf'() { if (match) inningsPdf(match.innings); },
     'result-pdf': resultPdf,
     'first-pdf': () => inningsPdf(0),
-    'clear-series'() {
+    async 'clear-series'() {
+      if (series.length && !(await askPassword('Poore ho chuke matches mitane ke liye password daalein.'))) return;
       if (!confirm('Series का सारा record मिट जाएगा। पक्का?')) return;
       series = [];
       save();
@@ -875,6 +1013,18 @@
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.tab) { dismissed = ''; manualSheet = null; swapPick = null; showTab(d.tab); }
+    else if (d.teamPdf !== undefined) squadPdf([+d.teamPdf]);
+    else if (d.mpAdd !== undefined) {
+      const t = +d.mpAdd, name = $('mpName' + t).value.trim();
+      if (!name) return toast('Player ka naam likhein');
+      R.addPlayer(match, t, { name, role: $('mpRole' + t).value });
+      save(); render(); toast(`${name} add ho gaya`);
+    }
+    else if (d.mpBench) {
+      const [t, s] = d.mpBench.split(':').map(Number);
+      R.addPlayer(match, t, { name: teams[t].players[s], ...teams[t].meta[s], sub: true });
+      save(); render();
+    }
     else if (d.swap) { const [ti, si] = d.swap.split(':').map(Number); swipe(ti, si); }
     else if (d.act) actions[d.act]?.();
     else if (d.run !== undefined) apply(R.delivery(match, 'run', +d.run, opts()));
@@ -904,6 +1054,15 @@
     if (e.target.id === 'autoBowler' || e.target.id === 'autoBatter') { prefs[e.target.id] = e.target.checked; write('rplPrefs', prefs); }
     if (e.target.id === 'fielder' && manualSheet) manualSheet.fielder = e.target.value;
     if (e.target.matches && e.target.matches('select.post')) onePost(e.target);
+    const mpName = e.target.dataset && e.target.dataset.mpName, mpAbs = e.target.dataset && e.target.dataset.mpAbs;
+    if (mpName) {
+      const [t, x] = mpName.split(':').map(Number);
+      if (R.renamePlayer(match, t, x, e.target.value)) { save(); render(); } else toast('Naam nahi badla');
+    }
+    if (mpAbs) {
+      const [t, x] = mpAbs.split(':').map(Number);
+      if (R.setAbsent(match, t, x, e.target.checked)) { save(); render(); } else { e.target.checked = false; toast('Ye player khel chuka hai'); }
+    }
   });
 
   showTab(match ? 'score' : 'setup');

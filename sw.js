@@ -2,7 +2,7 @@
 const CACHE = 'rpl-offline';
 const FILES = ['./', 'index.html', 'style.css', 'engine.js', 'app.js', 'sync.js', 'backup.js', 'manifest.webmanifest',
   'assets/web/group.webp', 'assets/web/poster.webp', 'assets/web/kings.webp', 'assets/web/royals.webp',
-  'assets/web/strikers.webp', 'assets/web/super.webp', 'assets/web/icon-192.png'];
+  'assets/web/strikers.webp', 'assets/web/super.webp', 'assets/web/legends.webp', 'assets/web/elite.webp', 'assets/web/icon-192.png'];
 
 /* One saved copy per file, whatever its ?v= number, so an old version can never be mixed in. */
 const keyFor = url => { const u = new URL(url); return u.origin + u.pathname; };

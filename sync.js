@@ -206,7 +206,10 @@
     }
   }
 
+  const allowed = why => !window.rplNeedsPassword || !window.rplNeedsPassword() || window.rplAskPassword(why);
+
   async function takeSheet() {
+    if (!(await allowed('Sheet ka data lene ke liye password daalein.'))) return;
     if (!confirm('Is phone ka data hat kar Sheet wala data aa jayega. Theek hai?')) return;
     try {
       const remote = await call({ action: 'load' });
@@ -217,7 +220,8 @@
 
   $('sheetConnect').addEventListener('click', connect);
   $('sheetTake').addEventListener('click', takeSheet);
-  $('sheetSend').addEventListener('click', () => {
+  $('sheetSend').addEventListener('click', async () => {
+    if (!(await allowed('Sheet me data bhejne ke liye password daalein.'))) return;
     if (confirm('Sheet ka data hat kar is phone wala data chala jayega. Theek hai?')) push(true);
   });
   $('sheetNow').addEventListener('click', () => { if (link) { link.dirty = true; ready ? push() : check(); } });

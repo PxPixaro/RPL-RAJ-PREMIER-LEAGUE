@@ -6,16 +6,21 @@
   const MAX_WICKETS = 10;
   const num = v => Number(v) || 0;
 
+  /* Fewer than 11 players? The innings ends when only one batsman is left. */
+  const maxWickets = inn => Math.max(1, Math.min(MAX_WICKETS, inn.bats.filter(p => !p.absent).length - 1));
+  const batPlayed = p => !!(p.order || p.b || p.r || p.out);
+  const bowlPlayed = p => !!(p.b || p.r || p.w || p.wd || p.nb);
+
   /* A player is a plain name, or {name, role, post ('C' / 'VC'), sub (came in by swipe)}. */
   const who = x => (typeof x === 'string' ? { name: x } : x);
   const marks = o => ({ role: o.role || '', post: o.post || '', sub: !!o.sub });
   function newBatter(x) {
     const o = who(x);
-    return { name: o.name, ...marks(o), r: 0, b: 0, dot: 0, 1: 0, 2: 0, 3: 0, 4: 0, 6: 0, out: false, how: '', order: 0 };
+    return { name: o.name, ...marks(o), absent: false, r: 0, b: 0, dot: 0, 1: 0, 2: 0, 3: 0, 4: 0, 6: 0, out: false, how: '', order: 0 };
   }
   function newBowlerStat(x) {
     const o = who(x);
-    return { name: o.name, ...marks(o), r: 0, b: 0, w: 0, wd: 0, nb: 0, m: 0, dot: 0 };
+    return { name: o.name, ...marks(o), absent: false, r: 0, b: 0, w: 0, wd: 0, nb: 0, m: 0, dot: 0 };
   }
 
   function emptyInnings(bat, bowl, batPlayers, bowlPlayers) {
@@ -29,8 +34,7 @@
       striker: 0, non: 1, bowler: 0, lastBowler: -1,
       started: false, askBatter: false, askBowler: false, overJustEnded: false, done: false
     };
-    inn.bats[0].order = 1;
-    inn.bats[1].order = 2;
+    /* batting order is given when the openers are chosen (setOpeners) */
     return inn;
   }
 
@@ -95,7 +99,11 @@
     const n = inn.bowls.length;
     for (let k = 1; k < n; k++) {
       const x = (last + k) % n;
-      if (!inn.bowls[x].b) return x;
+      if (!inn.bowls[x].b && !inn.bowls[x].absent) return x;
+    }
+    for (let k = 1; k < n; k++) {
+      const x = (last + k) % n;
+      if (!inn.bowls[x].absent) return x;
     }
     return (last + 1) % n;
   }
@@ -137,7 +145,7 @@
   function checkInningsEnd(m) {
     const i = cur(m);
     const chased = m.innings === 1 && i.r >= target(m);
-    if (i.w >= MAX_WICKETS || i.balls >= m.overs * 6 || chased) {
+    if (i.w >= maxWickets(i) || i.balls >= m.overs * 6 || chased) {
       i.done = true;
       i.askBatter = false;
       i.askBowler = false;
@@ -216,7 +224,7 @@
   /* Add (+1) or remove (-1) a run on the wide / no ball just bowled. */
   function changeExtraRuns(m, step) {
     const last = cur(m) && cur(m).lastExtra;
-    if (!last) return false;
+    if (!last || cur(m).done) return false;
     const runs = last.runs + step;
     if (runs < 0 || runs > 6) return false;
     undo(m);
@@ -295,7 +303,7 @@
 
   const yetToBat = inn => inn.bats
     .map((p, x) => x)
-    .filter(x => !inn.bats[x].out && x !== inn.striker && x !== inn.non);
+    .filter(x => !inn.bats[x].out && !inn.bats[x].absent && x !== inn.striker && x !== inn.non);
 
   /* Next in the batting list who has not been in yet; otherwise anyone still not out. */
   function nextBatter(inn) {
@@ -315,7 +323,7 @@
 
   function setOpeners(m, striker, non, bowler) {
     const i = cur(m);
-    if (striker === non) return false;
+    if (striker === non || i.bats[striker].absent || i.bats[non].absent || i.bowls[bowler].absent) return false;
     i.bats.forEach(p => { p.order = 0; });
     i.striker = striker; i.non = non; i.bowler = bowler;
     i.bats[striker].order = 1;
@@ -385,9 +393,61 @@
       if (m.innings === 0) return a.done ? 'Innings break' : '1st innings in progress';
       return `${teamName(b.bat)} need ${Math.max(0, target(m) - b.r)} runs in ${ballsLeft(m)} balls`;
     }
-    if (b.r > a.r) return `${teamName(b.bat)} won by ${plural(MAX_WICKETS - b.w, 'wicket')}`;
+    if (b.r > a.r) return `${teamName(b.bat)} won by ${plural(maxWickets(b) - b.w, 'wicket')}`;
     if (a.r > b.r) return `${teamName(a.bat)} won by ${plural(a.r - b.r, 'run')}`;
     return 'Match Tied';
+  }
+
+  /* ---- players of one team inside a running match ----
+     A team's batting list and bowling list sit in different innings but share the same positions. */
+  const teamSides = (m, team) => ({
+    bats: m.data.filter(inn => inn.bat === team),
+    bowls: m.data.filter(inn => inn.bowl === team)
+  });
+
+  function slotPlayed(m, team, slot) {
+    const s = teamSides(m, team);
+    return s.bats.some(inn => (inn.bats[slot] && batPlayed(inn.bats[slot])) || (inn.started && (inn.striker === slot || inn.non === slot))) ||
+      s.bowls.some(inn => (inn.bowls[slot] && bowlPlayed(inn.bowls[slot])) || (inn.started && !inn.done && inn.bowler === slot));
+  }
+
+  /* An extra person who was not in the squad list. */
+  function addPlayer(m, team, player) {
+    const o = typeof player === 'string' ? { name: player } : player;
+    const name = String(o.name || '').trim();
+    if (!name) return -1;
+    const s = teamSides(m, team);
+    let index = -1;
+    s.bats.forEach(inn => { inn.bats.push(newBatter({ ...o, name })); index = inn.bats.length - 1; });
+    s.bowls.forEach(inn => { inn.bowls.push(newBowlerStat({ ...o, name })); index = inn.bowls.length - 1; });
+    return index;
+  }
+
+  /* Someone who did not turn up: kept out of every list. Only possible before they have played. */
+  function setAbsent(m, team, slot, absent) {
+    if (absent && slotPlayed(m, team, slot)) return false;
+    const s = teamSides(m, team);
+    s.bats.forEach(inn => { if (inn.bats[slot]) inn.bats[slot].absent = !!absent; });
+    s.bowls.forEach(inn => { if (inn.bowls[slot]) inn.bowls[slot].absent = !!absent; });
+    return true;
+  }
+
+  function renamePlayer(m, team, slot, name) {
+    name = String(name || '').trim();
+    if (!name || slotPlayed(m, team, slot)) return false;
+    const s = teamSides(m, team);
+    s.bats.forEach(inn => { if (inn.bats[slot]) inn.bats[slot].name = name; });
+    s.bowls.forEach(inn => { if (inn.bowls[slot]) inn.bowls[slot].name = name; });
+    return true;
+  }
+
+  /* Would going back one step change an innings that is already finished (and so locked)? */
+  function undoTouchesLocked(m) {
+    const last = m.history && m.history[m.history.length - 1];
+    if (!last) return false;
+    const s = JSON.parse(last);
+    if (Array.isArray(s)) return m.data.some(i => i.done);
+    return m.data.some((inn, k) => inn.done && JSON.stringify(inn) !== JSON.stringify(s.data[k]));
   }
 
   /* Best all-round performance across both innings, or null before any ball. */
@@ -443,7 +503,7 @@
 
   const api = {
     eventBall, eventOver,
-    MAX_WICKETS, emptyInnings, upgradeInnings, cur, oversText, runRate, strikeRate, economy, target, ballsLeft,
+    MAX_WICKETS, maxWickets, addPlayer, setAbsent, renamePlayer, slotPlayed, undoTouchesLocked, emptyInnings, upgradeInnings, cur, oversText, runRate, strikeRate, economy, target, ballsLeft,
     undo, canScore, suggestBowler, delivery, wicket, yetToBat, sendBatter, setOpeners, setBowler,
     replaceBatter, manualSwap, changeExtraRuns, endInnings, startSecondInnings, resultText, playerOfMatch,
     performanceText, plural

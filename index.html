@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
@@ -91,7 +91,7 @@
       </div>
       </div>
       <div class="card glass poster">
-        <img src="assets/web/poster.webp" alt="RPL Poster" width="720" height="1019" loading="lazy" decoding="async">
+        <img src="assets/web/poster.webp" alt="RPL-7 Raj Premier League poster" width="760" height="832" loading="lazy" decoding="async">
       </div>
     </div>
   </section>
@@ -128,6 +128,7 @@
             <button class="btn" data-act="swap">⇄ Strike बदलें</button>
             <button class="btn" data-act="change-bowler">Bowler बदलें</button>
           </div>
+          <button class="btn wide-btn" data-act="match-players">👥 Match ke Players (extra add / nahi aaya)</button>
           <label class="switch"><input type="checkbox" id="autoBowler"><span>Over पूरा होते ही अगला bowler अपने आप लगाएँ</span></label>
           <label class="switch"><input type="checkbox" id="autoBatter"><span>Wicket गिरते ही अगला batsman अपने आप भेजें</span></label>
           <div class="tools">
@@ -158,6 +159,7 @@
   <section id="tab-teams" class="tab" hidden>
     <div class="card glass">
       <h2>Teams और Players</h2>
+      <div class="row"><button class="btn primary" data-act="teams-pdf">⬇ Sab Teams ka PDF</button></div>
       <p class="muted">हर team के 16 players: 🟢 1–11 खेलेंगे, 🟠 12वाँ player, 🔴 13–16 bench। हर player का role और Captain / Vice Captain चुनें। Player बदलना हो तो उसके आगे <b>⇄ Swipe</b> दबाएँ, फिर bench से जिसे लाना है उसका <b>⇄ Swipe</b>। बाकी बदलाव के बाद <b>Save करें</b> दबाएँ।</p>
     </div>
     <div id="teamEditor" class="team-grid"></div>
@@ -166,13 +168,22 @@
 </main>
 
 <div id="sheet" class="sheet" hidden><div class="sheet-box glass" role="dialog" aria-modal="true" id="sheetBody"></div></div>
+<div id="pwModal" class="sheet pw" hidden>
+  <div class="sheet-box glass" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+    <h2 id="pwTitle">🔒 Password chahiye</h2>
+    <p id="pwWhy" class="muted"></p>
+    <input type="password" id="pwInput" autocomplete="off" placeholder="Password">
+    <p id="pwError" class="pw-error" hidden>Password galat hai</p>
+    <div class="pw-buttons"><button type="button" class="btn" id="pwCancel">Cancel</button><button type="button" class="btn primary" id="pwOk">OK</button></div>
+  </div>
+</div>
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="printArea"></div>
 
-<script src="engine.js?v=9"></script>
-<script src="app.js?v=9"></script>
-<script src="sync.js?v=9"></script>
-<script src="backup.js?v=9"></script>
+<script src="engine.js?v=10"></script>
+<script src="app.js?v=10"></script>
+<script src="sync.js?v=10"></script>
+<script src="backup.js?v=10"></script>
 <script>
   /* lets the page open without internet after the first visit */
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {

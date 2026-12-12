@@ -74,3 +74,28 @@ Agar kuch kaam na kare
 - Offline me site na khule: pehle internet se ek baar kholein aur 2 baar refresh karein.
 - Sheet me save nahi ho raha: Sheet card ka status padhein (password galat / internet nahi).
 - Kuch gadbad ho to "Backup file download" se pehle file bana lein, phir hume screenshot bhejein.
+
+==========================================================
+TEST 6: Innings lock (password)
+==========================================================
+1. 1 over ka match shuru karein aur pehli innings poori karein. Upar "🔒 INNINGS LOCKED" dikhega.
+2. "Undo" dabayein. Password poochega. Galat password daalein: kuch nahi badlega.
+3. Sahi password daalein: Undo ho jaega. Password sahi daalne ke baad 2 minute tak dobara nahi poochega.
+4. Ye bhi password mangte hain jab finish ho chuki innings ya match ho:
+   Match Reset, Series mitana, purane session / backup file se restore, Sheet ka data lena.
+
+==========================================================
+TEST 7: Extra player / jo player nahi aaya
+==========================================================
+1. Match shuru karte hi (opening batsman chunne wali screen par) "👥 Players badlein / extra add karein" dabayein.
+   Live page par bhi "👥 Match ke Players" button hai.
+2. Jo nahi aaya uske aage "नहीं आया" par tick karein. Wo kisi list me nahi aayega.
+   (Agar team me 10 hi player hain to innings 9 wicket par khatam hogi.)
+3. Naya naam likh kar role chunein aur "➕ Add" dabayein, ya "Bench se laayein" me se kisi ko jodein.
+4. Jo player khel chuka hai uska naam ya "nahi aaya" nahi badal sakte.
+
+==========================================================
+TEST 8: PDF
+==========================================================
+1. Teams page > "⬇ Sab Teams ka PDF": har team ka squad (role, Captain/VC, Playing XI/bench, Remark).
+2. Result PDF aur Innings PDF me batting aur bowling table ke aakhir me khali "Remark" column hota hai.

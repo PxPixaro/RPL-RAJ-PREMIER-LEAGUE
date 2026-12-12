@@ -123,10 +123,14 @@
     $('backupStatus').className = 'sheet-status ' + (navigator.onLine ? 'ok' : 'bad');
   }
 
+  /* replacing the saved score can wipe finished innings, so it needs the password */
+  const allowed = why => !window.rplNeedsPassword || !window.rplNeedsPassword() || window.rplAskPassword(why);
+
   async function restoreSnapshot(id) {
     const snaps = await listSnapshots();
     const snap = snaps.find(s => String(s.id) === String(id));
     if (!snap) return;
+    if (!(await allowed('Purane session par wapas jane ke liye password daalein.'))) return;
     if (!confirm(`"${snap.label}" (${when(snap.at)}) par wapas jayein? Abhi wala score is se pehle save ho jayega.`)) return;
     await snapshot('Restore se pehle', true);
     apply(snap.data);
@@ -148,6 +152,7 @@
     let parsed;
     try { parsed = JSON.parse(await file.text()); } catch (e) { parsed = null; }
     if (!parsed || parsed.app !== 'rpl' || !valid(parsed.data)) return alert('Ye RPL ki backup file nahi lag rahi.');
+    if (!(await allowed('File se restore karne ke liye password daalein.'))) return;
     if (!confirm('Is file ka data aa jayega. Abhi wala score pehle save ho jayega. Theek hai?')) return;
     await snapshot('File restore se pehle', true).catch(() => {});
     apply(parsed.data);
