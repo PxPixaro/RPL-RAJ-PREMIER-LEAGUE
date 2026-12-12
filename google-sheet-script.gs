@@ -2,7 +2,7 @@
    Is poore code ko Google Sheet > Extensions > Apps Script me paste karein.
    Neeche CHANGE-ME ki jagah apna password likhein, phir Deploy > New deployment > Web app. */
 
-const PASSWORD = 'CHANGE-ME';
+const PASSWORD = 'akki-2006';
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
